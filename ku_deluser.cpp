@@ -23,26 +23,26 @@
 
 #include <QLabel>
 #include <QFile>
-
-#include <kvbox.h>
-#include <klocale.h>
-#include <KStandardGuiItem>
+#include <QVBoxLayout>
+#include <QDialogButtonBox>
+#include <KLocalizedString>
 
 KU_DelUser::KU_DelUser(KU_User *AUser, QWidget *parent)
- : KDialog( parent)
+ : QDialog( parent)
 {
-  setCaption(i18n("Delete User"));
-  setButtons(KDialog::Ok|KDialog::Cancel );
-  setDefaultButton(KDialog::Ok);
-  KVBox *page = new KVBox( this );
-  setMainWidget( page );
-  new QLabel( i18n("<p>Deleting user <b>%1</b>"
+  setWindowTitle(i18n("Delete User"));
+  QVBoxLayout *layout = new QVBoxLayout( this );
+  setLayout( layout );
+  layout->addWidget( new QLabel( i18n("<p>Deleting user <b>%1</b>"
                    "<br />Also perform the following actions:</p>", AUser->getName()),
-              page);
-  m_deleteHomeDir = new QCheckBox(i18n("Delete &home folder: %1", AUser->getHomeDir()), page);
+              this) );
+  m_deleteHomeDir = new QCheckBox(i18n("Delete &home folder: %1", AUser->getHomeDir()), this);
+  layout->addWidget( m_deleteHomeDir );
   QString mailboxpath = QFile::decodeName(MAIL_SPOOL_DIR) + QLatin1Char( '/' ) + AUser->getName();
-  m_deleteMailBox = new QCheckBox(i18n("Delete &mailbox: %1", mailboxpath), page);
-  setButtonGuiItem(KDialog::Ok, KStandardGuiItem::del());
+  m_deleteMailBox = new QCheckBox(i18n("Delete &mailbox: %1", mailboxpath), this);
+  layout->addWidget( m_deleteMailBox );
+  QDialogButtonBox *buttonBox = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this );
+  connect( buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept );
+  connect( buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject );
+  layout->addWidget( buttonBox );
 }
-
-#include "ku_deluser.moc"

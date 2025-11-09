@@ -1,7 +1,7 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
  *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
- *  Former maintainer: Adriaan de Groot <groot@kde.org>
+ *  Maintained by Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
@@ -19,18 +19,17 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
-#include "ku_groupsystem.h"
-
-#include <errno.h>
+#include <sys/types.h>
 #include <grp.h>
 
-#include <kdebug.h>
+#include "ku_groupsystem.h"
 
-#include "ku_misc.h"
-
-KU_GroupSystem::KU_GroupSystem( KU_PrefsBase *cfg ) : KU_Groups( cfg )
+KU_GroupSystem::KU_GroupSystem(KConfigSkeleton *cfg) : KU_Groups( (KU_Prefs*)cfg )
 {
-  caps = Cap_ReadOnly | Cap_Passwd;
+  caps = Cap_POSIX;
+#ifdef HAVE_GSHADOW_H
+  caps |= Cap_Passwd;
+#endif
 }
 
 KU_GroupSystem::~KU_GroupSystem()
@@ -39,26 +38,24 @@ KU_GroupSystem::~KU_GroupSystem()
 
 bool KU_GroupSystem::reload()
 {
-  struct group *p;
-  KU_Group group;
+  struct group *g;
+  int i;
+  char **mem;
 
+  clear();
   setgrent();
-  while ((p = getgrent()) != NULL) {
-    group.setGID(p->gr_gid);
-    group.setName(QString::fromLocal8Bit(p->gr_name));
-    group.setPwd(QString::fromLocal8Bit(p->gr_passwd));
-
-    char *u_name;
-    int i = 0;
-    while ((u_name = p->gr_mem[i])!=0) {
-      group.addUser(QString::fromLocal8Bit(u_name));
-      i++;
+  while( (g = getgrent()) != NULL )
+  {
+    KU_Group group( g->gr_name, g->gr_passwd, g->gr_gid );
+    i = 0;
+    mem = g->gr_mem;
+    while( *mem )
+    {
+      group.addUser( *mem );
+      mem++;
     }
-
-    append(group);
-    group = KU_Group();
+    append( group );
   }
-
   endgrent();
   return true;
 }

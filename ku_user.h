@@ -1,11 +1,12 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
  *  Maintained by Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
- *  License version 2 as published by the Free Software Foundation.
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
  *
  *  This library is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -18,246 +19,229 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
+
 #ifndef _KU_USER_H_
 #define _KU_USER_H_
 
-#include <sys/types.h>
+#include <QString>
+#include <QList>
+#include <QObject>
 
-
-#include <QSharedDataPointer>
-
-#include "globals.h"
-#include "ku_prefs.h"
 #include "sid.h"
+#include "ku_prefs.h"
 
-class KU_Users;
-
-class KU_User_Private: public QSharedData
+class KU_User
 {
 public:
-KU_User_Private();
-
-int Caps;
-QString Name;
-QString Surname;
-QString Email;
-QString Pwd;
-QString HomeDir;
-QString Shell;
-QString FullName;
-uid_t UID;
-uid_t GID;
-bool Disabled;
-
-//gecos
-//--BSD gecos
-QString Office;
-QString WorkPhone;
-QString HomePhone;
-QString Class;
-//--BSD end
-QString Office1;
-QString Office2;
-QString Address;
-
-//shadow
-QString SPwd;
-time_t Expire;
-time_t LastChange;
-int Min;
-int Max;
-int Warn;
-int Inactive;
-int Flag;
-
-//samba
-QString LMPwd;
-QString NTPwd;
-QString LoginScript;
-QString ProfilePath;
-QString HomeDrive;
-QString HomePath;
-QString Workstations;
-QString Domain;
-class SID SID;
-class SID PGSID;
-
-//Administrative
-bool CreateHome;
-bool CreateMailBox;
-bool CopySkel;
-bool DeleteHome;
-bool DeleteMailBox;
-};
-
-class KU_User {
-public:
-
-  enum Cap {
+  enum Caps {
+    Cap_None = 0,
     Cap_POSIX = 1,
-    Cap_Samba = 2
+    Cap_Shadow = 2,
+    Cap_Samba = 4,
+    Cap_InetOrg = 8,
+    Cap_Kerberos = 16,
+    Cap_BSD = 32,
+    Cap_Disable_POSIX = 64
   };
+
   KU_User();
-  KU_User(const KU_User *user);
-  ~KU_User();
+  KU_User(const QString &AuserName, const QString &AfullName,
+    const QString &AhomeDir, const QString &Ashell,
+    uid_t Auid, gid_t Agid);
+  virtual ~KU_User();
 
-  void copy(const KU_User *user);
-  bool operator ==(const KU_User &other) const;
+  const QString &getName() const { return mName; }
+  void setName(const QString &AName) { mName = AName; }
+  const QString &getFullName() const { return mFullName; }
+  void setFullName(const QString &AFullName) { mFullName = AFullName; }
+  const QString &getHomeDir() const { return mHomeDir; }
+  void setHomeDir(const QString &AHomeDir) { mHomeDir = AHomeDir; }
+  const QString &getShell() const { return mShell; }
+  void setShell(const QString &AShell) { mShell = AShell; }
 
-//General
-  KU_PROPERTY(int,Caps);
-  KU_PROPERTY(QString,Name);
-  KU_PROPERTY(QString,Surname);
-  KU_PROPERTY(QString,Email);
-  KU_PROPERTY(QString,Pwd);
-  KU_PROPERTY(QString,HomeDir);
-  KU_PROPERTY(QString,Shell);
-  KU_PROPERTY(QString,FullName);
-  KU_PROPERTY(uid_t,UID);
-  KU_PROPERTY(uid_t,GID);
-  KU_PROPERTY(bool,Disabled);
+  uid_t getUID() const { return mUid; }
+  void setUID(uid_t AUid) { mUid = AUid; }
 
-//gecos
-//--BSD gecos
-  KU_PROPERTY(QString,Office);
-  KU_PROPERTY(QString,WorkPhone);
-  KU_PROPERTY(QString,HomePhone);
-  KU_PROPERTY(QString,Class);
-//--BSD end
-  KU_PROPERTY(QString,Office1);
-  KU_PROPERTY(QString,Office2);
-  KU_PROPERTY(QString,Address);
+  gid_t getGID() const { return mGid; }
+  void setGID(gid_t AGid) { mGid = AGid; }
 
-//shadow
-  KU_PROPERTY(QString,SPwd);
-  KU_PROPERTY(time_t,Expire);
-  KU_PROPERTY(time_t,LastChange);
-  KU_PROPERTY(int,Min);
-  KU_PROPERTY(int,Max);
-  KU_PROPERTY(int,Warn);
-  KU_PROPERTY(int,Inactive);
-  KU_PROPERTY(int,Flag);
+  const QString &getPwd() const { return mPwd; }
+  void setPwd(const QString &APwd) { mPwd = APwd; }
 
-//samba
-  KU_PROPERTY(QString, LMPwd);
-  KU_PROPERTY(QString, NTPwd);
-  KU_PROPERTY(QString, LoginScript);
-  KU_PROPERTY(QString, ProfilePath);
-  KU_PROPERTY(QString, HomeDrive);
-  KU_PROPERTY(QString, HomePath);
-  KU_PROPERTY(QString, Workstations);
-  KU_PROPERTY(QString, Domain);
-  KU_PROPERTY(SID, SID);
-  KU_PROPERTY(SID, PGSID);
+  time_t getLastChange() const { return mLastChange; }
+  void setLastChange( time_t val) { mLastChange = val; }
 
-//Administrative
-  KU_PROPERTY(bool, CreateHome);
-  KU_PROPERTY(bool, CreateMailBox);
-  KU_PROPERTY(bool, CopySkel);
-  KU_PROPERTY(bool, DeleteHome);
-  KU_PROPERTY(bool, DeleteMailBox);
+  int getMin() const { return mMin; }
+  void setMin(int val) { mMin = val; }
+  int getMax() const { return mMax; }
+  void setMax(int val) { mMax = val; }
+  int getWarn() const { return mWarn; }
+  void setWarn(int val) { mWarn = val; }
+  int getInactive() const { return mInactive; }
+  void setInactive(int val) { mInactive = val; }
+  time_t getExpire() const { return mExpire; }
+  void setExpire(time_t val) { mExpire = val; }
+  long getFlag() const { return mFlag; }
+  void setFlag(long val) { mFlag = val; }
+
+  bool getDisabled() const { return mDisabled; }
+  void setDisabled(bool val) { mDisabled = val; }
+
+  const SID &getSID() const { return mSid; }
+  void setSID(const SID &val) { mSid = val; }
+
+  const SID &getPGSID() const { return mPgSid; }
+  void setPGSID(const SID &val) { mPgSid = val; }
+
+  const QString &getLMPwd() const { return mLMPwd; }
+  void setLMPwd(const QString &val) { mLMPwd = val; }
+
+  const QString &getNTPwd() const { return mNTPwd; }
+  void setNTPwd(const QString &val) { mNTPwd = val; }
+
+  const QString &getHomePath() const { return mHomePath; }
+  void setHomePath(const QString &val) { mHomePath = val; }
+  const QString &getHomeDrive() const { return mHomeDrive; }
+  void setHomeDrive(const QString &val) { mHomeDrive = val; }
+  const QString &getLoginScript() const { return mLoginScript; }
+  void setLoginScript(const QString &val) { mLoginScript = val; }
+  const QString &getProfilePath() const { return mProfilePath; }
+  void setProfilePath(const QString &val) { mProfilePath = val; }
+  const QString &getWorkstations() const { return mWorkstations; }
+  void setWorkstations(const QString &val) { mWorkstations = val; }
+  const QString &getDomain() const { return mDomain; }
+  void setDomain(const QString &val) { mDomain = val; }
+
+  int getCaps() const { return mCaps; }
+  void setCaps( int val ) { mCaps = val; }
+
+  bool getDeleteHome() const { return mDeleteHome; }
+  void setDeleteHome(bool val) { mDeleteHome = val; }
+
+  bool getDeleteMailBox() const { return mDeleteMailBox; }
+  void setDeleteMailBox(bool val) { mDeleteMailBox = val; }
+
+  const QString &getOffice1() const { return mOffice1; }
+  void setOffice1(const QString &val) { mOffice1 = val; }
+  const QString &getOffice2() const { return mOffice2; }
+  void setOffice2(const QString &val) { mOffice2 = val; }
+  const QString &getAddress() const { return mAddress; }
+  void setAddress(const QString &val) { mAddress = val; }
+
+  const QString &getSurname() const { return mSurname; }
+  void setSurname(const QString &val) { mSurname = val; }
+  const QString &getEmail() const { return mEmail; }
+  void setEmail(const QString &val) { mEmail = val; }
+
+  const QString &getOffice() const { return mOffice; }
+  void setOffice(const QString &val) { mOffice = val; }
+  const QString &getWorkPhone() const { return mWorkPhone; }
+  void setWorkPhone(const QString &val) { mWorkPhone = val; }
+  const QString &getHomePhone() const { return mHomePhone; }
+  void setHomePhone(const QString &val) { mHomePhone = val; }
+  const QString &getClass() const { return mClass; }
+  void setClass(const QString &val) { mClass = val; }
+
+  KU_User &operator=( const KU_User &user );
 
 protected:
-  friend class KU_Users;
+  QString mName;
+  QString mFullName;
+  QString mHomeDir;
+  QString mShell;
+  uid_t mUid;
+  gid_t mGid;
+  QString mPwd;
+  time_t mLastChange;
+  int mMin, mMax, mWarn, mInactive;
+  time_t mExpire;
+  long mFlag;
+  bool mDisabled;
+  SID mSid;
+  SID mPgSid;
+  QString mLMPwd;
+  QString mNTPwd;
+  QString mHomePath;
+  QString mHomeDrive;
+  QString mLoginScript;
+  QString mProfilePath;
+  QString mWorkstations;
+  QString mDomain;
+  int mCaps;
+  bool mDeleteHome;
+  bool mDeleteMailBox;
 
-  int createHome();
-  int tryCreate(const QString &dir);
-  int createMailBox();
-  int copySkel();
+  QString mSurname, mEmail;
 
-  int removeHome();
-  int removeCrontabs();
-  int removeMailBox();
-  int removeProcesses();
-private:
-  QSharedDataPointer<KU_User_Private> d;
+  QString mOffice1, mOffice2, mAddress;
+  QString mOffice, mWorkPhone, mHomePhone, mClass;
 };
 
-class KU_Users : public QList<KU_User> {
+class KU_Users : public QList<KU_User>
+{
 public:
-  enum Cap {
-    Cap_ReadOnly = 1,
-    Cap_Passwd = 2,
-    Cap_Shadow = 4,
-    Cap_InetOrg = 8,
-    Cap_Samba = 16,
-    Cap_Disable_POSIX = 32,
-    Cap_BSD = 64
+  enum ErrorCode {
+    NO_ERROR,
+    PERMISSION_DENIED,
+    EXEC_FAILED,
+    SOURCE_NOT_FOUND,
+    OTHER_ERROR
   };
-  typedef QList<KU_User> AddList;
-  typedef QList<int> DelList;
-  typedef QMap<int, KU_User> ModList;
-
-  AddList mAddSucc;
-  DelList mDelSucc;
-  ModList mModSucc;
-
-  KU_Users(KU_PrefsBase *cfg);
+  enum { NO_FREE = (uid_t) -1 };
+  KU_Users(KU_Prefs *cfg);
   virtual ~KU_Users();
-
-  int getCaps() const { return caps; }
-  const QString &getDOMSID() const;
-
-  int lookup(const QString & name) const;
-  int lookup(uid_t uid) const;
-  int lookup_sam( const SID &sid ) const;
-  int lookup_sam( const QString &sid ) const;
-  int lookup_sam( uint rid ) const;
-
-  void add( const KU_User &user );
-  void del( int index );
-  void mod( int index, const KU_User &newuser );
-  void commit();
-
-  void cancelMods();
-
-  enum {
-    NO_FREE = (uid_t) -1
-  };
-
-  /**
-  * May be reimplemented in descendant classes.
-  * It should return the first available UID, or KU_Users::NO_FREE if no more UID.
-  */
-  virtual uid_t first_free() const;
-  /**
-  * May be reimplemented in descendant classes.
-  * It should return the first available user RID, or 0 if no more RID.
-  */
-  virtual uint first_free_sam() const;
-  /**
-  * Must be reimplemented in various backends. It should encode @param password
-  * into the appropriate fields in @param user.
-  */
-  virtual void createPassword( KU_User &user, const QString &password ) = 0;
-  /**
-  * Must load the users from the storage backend.
-  */
   virtual bool reload() = 0;
-  /**
-  * Must write changes (in mDel, mAdd and mMod) to the storage backend. It must
-  * write successful modifications into mDelSucc, mAddSucc and mModSucc.
-  */
   virtual bool dbcommit() = 0;
+  virtual void createPassword( KU_User &user, const QString &password );
+  virtual void doCreate( KU_User *user );
+  virtual void doDelete( KU_User *user );
+  int lookup(const QString &name) const;
+  int lookup(uid_t uid) const;
+  int lookup_sam(uint rid) const;
 
   const QString &errorString() const { return mErrorString; }
   const QString &errorDetails() const { return mErrorDetails; }
-  bool doCreate( KU_User *user );
-  bool doDelete( KU_User *user );
+  ErrorCode errorCode() const { return mErrorCode; }
+
+  int getCaps() const { return caps; }
+  const QString &getDOMSID() const { return domsid; }
+
+  uid_t first_free();
+  uint first_free_sam();
+
+  typedef QMap< int, KU_User > ModList;
+  typedef QList< KU_User > AddList;
+  typedef QList< int > DelList;
+
+  void mod( int index, const KU_User &user );
+  void add( const KU_User &user );
+  void del( int index );
+
+  const ModList &getMod() const { return mMod; }
+  const AddList &getAdd() const { return mAdd; }
+  const DelList &getDel() const { return mDel; }
+
+  void commitMod();
+  void commitDel();
+  void commitAdd();
+
+  void cancelMods();
+
 protected:
+  KU_Prefs *mCfg;
   int caps;
-  KU_PrefsBase *mCfg;
-
-  AddList mAdd;
-  DelList mDel;
-  ModList mMod;
-
   QString domsid;
-  QString mErrorString, mErrorDetails;
+  ModList mMod, mModSucc;
+  AddList mAdd, mAddSucc;
+  DelList mDel, mDelSucc;
 
-  void parseGecos( const char *gecos, QString &name,
-    QString &field1, QString &field2, QString &field3 );
-  void fillGecos( KU_User &user, const char *gecos );
+  QString mErrorString;
+  QString mErrorDetails;
+  ErrorCode mErrorCode;
+
 };
 
-#endif // _KU_USER_H_
+typedef QList<KU_User>::Iterator KU_UserIterator;
+typedef QList<KU_User>::ConstIterator KU_UserConstIterator;
+
+#endif //_KU_USER_H_

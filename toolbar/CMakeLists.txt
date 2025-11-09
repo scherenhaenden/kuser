@@ -1,2 +1,1 @@
-kde4_install_icons( ${DATA_INSTALL_DIR}/kuser/icons  )
-
+install(DIRECTORY hi22-actions-user-kde.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/22x22/actions)

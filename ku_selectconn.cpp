@@ -20,37 +20,40 @@
 #include <QLabel>
 #include <QRegExp>
 #include <QVBoxLayout>
-
-#include <kdebug.h>
-#include <kglobal.h>
-#include <klocale.h>
-#include <kmessagebox.h>
-#include <kinputdialog.h>
+#include <QDebug>
+#include <QMessageBox>
+#include <QInputDialog>
+#include <KSharedConfig>
+#include <KLocalizedString>
+#include <QDialogButtonBox>
 
 #include "ku_global.h"
 #include "ku_selectconn.h"
 #include "ku_configdlg.h"
 
 KU_SelectConn::KU_SelectConn(const QString &selected, QWidget *parent) :
-  KDialog( parent)
+  QDialog( parent)
 {
   QStringList conns;
-  setButtons(Ok | Apply | Cancel | User1 | User2 | User3);
-  setCaption(i18n("Connection Selection"));
-  setButtonText( User3, i18n("&New...") );
-  setButtonText( User2, i18n("&Edit") );
-  setButtonText( User1, i18n("&Delete") );
+  setWindowTitle(i18n("Connection Selection"));
+  QDialogButtonBox *buttonBox = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Apply | QDialogButtonBox::Cancel, this );
+  QPushButton *newButton = buttonBox->addButton(i18n("&New..."), QDialogButtonBox::ActionRole);
+  QPushButton *editButton = buttonBox->addButton(i18n("&Edit"), QDialogButtonBox::ActionRole);
+  QPushButton *deleteButton = buttonBox->addButton(i18n("&Delete"), QDialogButtonBox::ActionRole);
+
+  connect( buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept );
+  connect( buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject );
+  connect( buttonBox, &QDialogButtonBox::clicked, this, &KU_SelectConn::slotApply );
 
   QFrame *page = new QFrame();
-  setMainWidget( page );
   QVBoxLayout *topLayout = new QVBoxLayout( page );
-  topLayout->setSpacing( KDialog::spacingHint() );
+  topLayout->setSpacing( 10 );
   QLabel *label = new QLabel( i18n("Defined connections:"), page );
-  mCombo = new KComboBox( page );
+  mCombo = new QComboBox( page );
   mSelected = selected;
-  kDebug() << "selected item: " << mSelected;
+  qDebug() << "selected item: " << mSelected;
 
-  conns = KGlobal::config()->groupList();
+  conns = KSharedConfig::openConfig()->groupList();
   QStringList::iterator it = conns.begin();
   int i = 0, sel = 0;
   while ( it != conns.end() ) {
@@ -69,11 +72,12 @@ KU_SelectConn::KU_SelectConn(const QString &selected, QWidget *parent) :
   mSelected = connSelected();
   topLayout->addWidget( label );
   topLayout->addWidget( mCombo );
+  topLayout->addWidget( buttonBox );
+  setLayout(topLayout);
 
-  connect( this, SIGNAL(user1Clicked()), SLOT(slotUser1()) );
-  connect( this, SIGNAL(user2Clicked()), SLOT(slotUser2()) );
-  connect( this, SIGNAL(user3Clicked()), SLOT(slotUser3()) );
-  connect( this, SIGNAL(applyClicked()), SLOT(slotApply()));
+  connect( deleteButton, SIGNAL(clicked()), SLOT(slotUser1()) );
+  connect( editButton, SIGNAL(clicked()), SLOT(slotUser2()) );
+  connect( newButton, SIGNAL(clicked()), SLOT(slotUser3()) );
 }
 
 QString KU_SelectConn::connSelected()
@@ -83,16 +87,16 @@ QString KU_SelectConn::connSelected()
 
 void KU_SelectConn::slotUser3()
 {
-  newconn = KInputDialog::getText( QString::null,	//krazy:exclude=nullstrassign for old broken gcc
+  newconn = QInputDialog::getText( this, i18n("New Connection"),
     i18n("Please type the name of the new connection:") );
   if ( newconn.isEmpty() ) return;
-  if ( KGlobal::config()->groupList().contains( QLatin1String( "connection-" ) + newconn ) ) {
-    KMessageBox::sorry( 0, i18n("A connection with this name already exists.") );
+  if ( KSharedConfig::openConfig()->groupList().contains( QLatin1String( "connection-" ) + newconn ) ) {
+    QMessageBox::warning( 0, i18n("Error"), i18n("A connection with this name already exists.") );
     return;
   }
 
-  KSharedConfig::Ptr config( KGlobal::config() );
-  KU_PrefsBase kcfg( config, newconn );
+  KSharedConfig::Ptr config( KSharedConfig::openConfig() );
+  KU_Prefs kcfg( config, newconn );
 
   KU_ConfigDlg cfgdlg( &kcfg, this );
   connect(&cfgdlg, SIGNAL(settingsChanged(QString)), this, SLOT(slotNewApplySettings()));
@@ -113,10 +117,10 @@ void KU_SelectConn::slotNewApplySettings()
 
 void KU_SelectConn::slotUser2()
 {
-  kDebug() << "slotUser2: " << connSelected();
+  qDebug() << "slotUser2: " << connSelected();
 
-  KSharedConfig::Ptr config( KGlobal::config() );
-  KU_PrefsBase kcfg( config, connSelected() );
+  KSharedConfig::Ptr config( KSharedConfig::openConfig() );
+  KU_Prefs kcfg( config, connSelected() );
   kcfg.readConfig();
 
   KU_ConfigDlg cfgdlg( &kcfg, this );
@@ -127,25 +131,25 @@ void KU_SelectConn::slotUser2()
 void KU_SelectConn::slotUser1()
 {
   QString conn = connSelected();
-  if ( KMessageBox::warningContinueCancel( 0, i18n("Do you really want to delete the connection '%1'?",
-     conn ),i18n("Delete Connection"),KStandardGuiItem::del() ) == KMessageBox::Cancel ) return;
+  if ( QMessageBox::question( 0, i18n("Delete Connection"), i18n("Do you really want to delete the connection '%1'?",
+     conn ), QMessageBox::Yes | QMessageBox::No ) == QMessageBox::No ) return;
 
-  KGlobal::config()->deleteGroup( QLatin1String( "connection-" ) + conn );
-  KGlobal::config()->sync();
+  KSharedConfig::openConfig()->deleteGroup( QLatin1String( "connection-" ) + conn );
+  KSharedConfig::openConfig()->sync();
   mCombo->removeItem( mCombo->currentIndex() );
   if ( mCombo->count() == 0 ) {
       //TODO i18n ?
     mCombo->addItem( QLatin1String( "default" ) );
     mCombo->setCurrentIndex( 0 );
   }
-  kDebug() << "slotUser1: " << conn << " " << mSelected;
+  qDebug() << "slotUser1: " << conn << " " << mSelected;
   if ( mSelected == conn )
     emit( applyClicked() );
 }
 
 void KU_SelectConn::slotApply()
 {
-  kDebug() << "slotApply()";
+  qDebug() << "slotApply()";
   if ( connSelected() != mSelected ) {
     mSelected = connSelected();
     emit( applyClicked() );
@@ -154,9 +158,7 @@ void KU_SelectConn::slotApply()
 
 void KU_SelectConn::slotApplySettings()
 {
-  kDebug() << "slotApplySettings()";
+  qDebug() << "slotApplySettings()";
   if ( connSelected() == mSelected )
     emit( applyClicked() );
 }
-
-#include "ku_selectconn.moc"

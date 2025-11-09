@@ -26,12 +26,11 @@
 
 #include <QDateTime>
 #include <QGridLayout>
-
-#include <kseparator.h>
-#include <kmessagebox.h>
-#include <kdebug.h>
-#include <klocale.h>
-#include <kglobal.h>
+#include <QFrame>
+#include <QMessageBox>
+#include <QDebug>
+#include <QLocale>
+#include <QCoreApplication>
 
 #include "ku_edituser.h"
 #include "ku_pwdlg.h"
@@ -64,15 +63,15 @@ void KU_EditUser::addRow(QWidget *parent, QGridLayout *layout, int row,
    mNoChanges[ widget ] = nc;
 }
 
-KIntSpinBox *KU_EditUser::addDaysGroup(QWidget *parent, QGridLayout *layout, int row,
+QSpinBox *KU_EditUser::addDaysGroup(QWidget *parent, QGridLayout *layout, int row,
   const QString &title, bool never)
 {
-    KIntSpinBox *days;
+    QSpinBox *days;
 
     QLabel *label = new QLabel( title, parent );
     layout->addWidget( label, row, 0, 1, 2, Qt::AlignRight );
 
-    days = new KIntSpinBox( parent );
+    days = new QSpinBox( parent );
     label->setBuddy( days );
     days->setSuffix( i18n(" days") );
     days->setMaximum( 99999 );
@@ -117,7 +116,7 @@ void KU_EditUser::initDlg()
 //    whatstr = i18n("WHAT IS THIS: User login");
     addRow(frame, layout, row++, lbuser, i18n("User login:"), whatstr, false, false);
 
-    leid = new KLineEdit(frame);
+    leid = new QLineEdit(frame);
 //    whatstr = i18n("WHAT IS THIS: User Id");
     leid->setValidator(new QIntValidator(frame));
     addRow(frame, layout, row++, leid, i18n("&User ID:"), whatstr);
@@ -130,25 +129,26 @@ void KU_EditUser::initDlg()
     }
 
 
-    lefname = new KLineEdit(frame);
+    lefname = new QLineEdit(frame);
 //    whatstr = i18n("WHAT IS THIS: Full Name");
     addRow(frame, layout, row++, lefname, i18n("Full &name:"), whatstr);
     connect(lefname, SIGNAL(textChanged(QString)), this, SLOT(changed()));
     lefname->setFocus();
 
     if ( KU_Global::users()->getCaps() & KU_Users::Cap_InetOrg ) {
-      lesurname = new KLineEdit(frame);
+      lesurname = new QLineEdit(frame);
 //    whatstr = i18n("WHAT IS THIS: Surname");
       addRow(frame, layout, row++, lesurname, i18n("Surname:"), whatstr);
       connect(lesurname, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-      lemail = new KLineEdit(frame);
+      lemail = new QLineEdit(frame);
 //    whatstr = i18n("WHAT IS THIS: Email");
       addRow(frame, layout, row++, lemail, i18n("Email address:"), whatstr);
       connect(lemail, SIGNAL(textChanged(QString)), this, SLOT(changed()));
     }
 
-    leshell = new KComboBox(true, frame);
+    leshell = new QComboBox(frame);
+    leshell->setEditable(true);
     leshell->clear();
     leshell->insertItem( 0, i18n("<Empty>") );
 
@@ -160,7 +160,7 @@ void KU_EditUser::initDlg()
 //    whatstr = i18n("WHAT IS THIS: Login Shell");
     addRow(frame, layout, row++, leshell, i18n("&Login shell:"), whatstr);
 
-    lehome = new KLineEdit(frame);
+    lehome = new QLineEdit(frame);
     connect(lehome, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Home Directory");
     addRow(frame, layout, row++, lehome, i18n("&Home folder:"), whatstr);
@@ -168,37 +168,37 @@ void KU_EditUser::initDlg()
     // FreeBSD appears to use the comma separated fields in the GECOS entry
     // differently than Linux.
     if ( KU_Global::users()->getCaps() & KU_Users::Cap_BSD ) {
-      leoffice = new KLineEdit(frame);
+      leoffice = new QLineEdit(frame);
       connect(leoffice, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Office");
       addRow(frame, layout, row++, leoffice, i18n("&Office:"), whatstr);
 
-      leophone = new KLineEdit(frame);
+      leophone = new QLineEdit(frame);
       connect(leophone, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Office Phone");
       addRow(frame, layout, row++, leophone, i18n("Offi&ce Phone:"), whatstr);
 
-      lehphone = new KLineEdit(frame);
+      lehphone = new QLineEdit(frame);
       connect(lehphone, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Home Phone");
       addRow(frame, layout, row++, lehphone, i18n("Ho&me Phone:"), whatstr);
 
-      leclass = new KLineEdit(frame);
+      leclass = new QLineEdit(frame);
       connect(leclass, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Login class");
       addRow(frame, layout, row++, leclass, i18n("Login class:"), whatstr, true);
     } else {
-      leoffice1 = new KLineEdit(frame);
+      leoffice1 = new QLineEdit(frame);
       connect(leoffice1, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Office1");
       addRow(frame, layout, row++, leoffice1, i18n("&Office #1:"), whatstr);
 
-      leoffice2 = new KLineEdit(frame);
+      leoffice2 = new QLineEdit(frame);
       connect(leoffice2, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Office2");
       addRow(frame, layout, row++, leoffice2, i18n("O&ffice #2:"), whatstr);
 
-      leaddress = new KLineEdit(frame);
+      leaddress = new QLineEdit(frame);
       connect(leaddress, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 //    whatstr = i18n("WHAT IS THIS: Address");
       addRow(frame, layout, row++, leaddress, i18n("&Address:"), whatstr);
@@ -232,7 +232,7 @@ void KU_EditUser::initDlg()
     leslstchg = new QLabel(frame);
     addRow(frame, layout, row++, leslstchg, i18n("Last password change:"), QString(), true);
 
-    layout->addWidget(new KSeparator(Qt::Horizontal, frame), row, 0, 1, 4);
+    layout->addWidget(new QFrame(frame), row, 0, 1, 4);
     row++;
 
     if ( KU_Global::users()->getCaps() & KU_Users::Cap_Shadow ) {
@@ -241,26 +241,26 @@ void KU_EditUser::initDlg()
       lesmax = addDaysGroup(frame, layout, row++, i18n("Time when password &expires after last password change:") );
       leswarn = addDaysGroup(frame, layout, row++, i18n("Time before password expires to &issue an expire warning:"));
       lesinact = addDaysGroup(frame, layout, row++, i18n("Time when account will be &disabled after expiration of password:"));
-      layout->addWidget(new KSeparator(Qt::Horizontal, frame), row, 0, 1, 4);
+      layout->addWidget(new QFrame(frame), row, 0, 1, 4);
       row++;
     }
     /*
     if ( KU_Global::users()->getCaps() & KU_Users::Cap_Samba ) {
       layout->addWidget( new QLabel( i18n("SAMBA parameters:"), frame ), row++, 0 );
-      layout->addMultiCellWidget(new KSeparator(Qt::Horizontal, frame), row, row, 0, 3);
+      layout->addMultiCellWidget(new QFrame(frame), row, row, 0, 3);
       row++;
     }
     */
     QLabel *label = new QLabel( i18n("&Account will expire on:"), frame );
     layout->addWidget( label, row, 0 );
-    lesexpire = new KDateTimeWidget( frame );
+    lesexpire = new QDateTimeEdit( frame );
     label->setBuddy( lesexpire );
     layout->addWidget( lesexpire, row, 1, 1, 2 );
 
     cbexpire = new QCheckBox( i18n("Never"), frame );
     layout->addWidget( cbexpire, row++, 3 );
 
-    connect( lesexpire, SIGNAL(valueChanged(QDateTime)), this, SLOT(changed()) );
+    connect( lesexpire, SIGNAL(dateTimeChanged(QDateTime)), this, SLOT(changed()) );
     connect( cbexpire, SIGNAL(stateChanged(int)), this, SLOT(changed()) );
     connect( cbexpire, SIGNAL(toggled(bool)), lesexpire, SLOT(setDisabled(bool)) );
   }
@@ -272,43 +272,43 @@ void KU_EditUser::initDlg()
     QGridLayout *layout = new QGridLayout( frame );
     int row = 0;
 
-    lerid = new KLineEdit(frame);
+    lerid = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Rid");
     lerid->setValidator(new QIntValidator(frame));
     addRow(frame, layout, row++, lerid, i18n("RID:"), whatstr);
     connect(lerid, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    leliscript = new KLineEdit(frame);
+    leliscript = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, leliscript, i18n("Login script:"), whatstr);
     connect(leliscript, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    leprofile = new KLineEdit(frame);
+    leprofile = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, leprofile, i18n("Profile path:"), whatstr);
     connect(leprofile, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    lehomedrive = new KLineEdit(frame);
+    lehomedrive = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, lehomedrive, i18n("Home drive:"), whatstr);
     connect(lehomedrive, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    lehomepath = new KLineEdit(frame);
+    lehomepath = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, lehomepath, i18n("Home path:"), whatstr);
     connect(lehomepath, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    leworkstations = new KLineEdit(frame);
+    leworkstations = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, leworkstations, i18n("User workstations:"), whatstr);
     connect(leworkstations, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    ledomain = new KLineEdit(frame);
+    ledomain = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, ledomain, i18n("Domain name:"), whatstr);
     connect(ledomain, SIGNAL(textChanged(QString)), this, SLOT(changed()));
 
-    ledomsid = new KLineEdit(frame);
+    ledomsid = new QLineEdit(frame);
 //  whatstr = i18n("WHAT IS THIS: Login script");
     addRow(frame, layout, row++, ledomsid, i18n("Domain SID:"), whatstr);
     connect(ledomsid, SIGNAL(textChanged(QString)), this, SLOT(changed()));
@@ -417,7 +417,7 @@ void KU_EditUser::cbsambaChanged()
   ledomsid->setEnabled( samba );
 }
 
-void KU_EditUser::setLE( KLineEdit *le, const QString &val, bool first )
+void KU_EditUser::setLE( QLineEdit *le, const QString &val, bool first )
 {
   if ( first ) {
     le->setText( val );
@@ -447,7 +447,7 @@ void KU_EditUser::setCB( QCheckBox *cb, bool val, bool first )
   }
 }
 
-void KU_EditUser::setSB( KIntSpinBox *sb, int val, bool first )
+void KU_EditUser::setSB( QSpinBox *sb, int val, bool first )
 {
   if ( first ) {
     sb->setValue( val );
@@ -476,12 +476,12 @@ void KU_EditUser::selectuser()
   oldshell = user.getShell();
   lstchg = user.getLastChange();
   QDateTime datetime;
-  datetime.setTime_t( lstchg );
+  datetime.setSecsSinceEpoch( lstchg );
   if ( KU_Global::users()->getCaps() & KU_Users::Cap_Shadow ||
        KU_Global::users()->getCaps() & KU_Users::Cap_Samba ||
        KU_Global::users()->getCaps() & KU_Users::Cap_BSD ) {
 
-    leslstchg->setText( KGlobal::locale()->formatDateTime( datetime, KLocale::LongDate ) );
+    leslstchg->setText( QLocale().toString( datetime, QLocale::LongFormat ) );
   }
 
   if ( one ) {
@@ -566,15 +566,15 @@ void KU_EditUser::selectuser()
       }
 
       QDateTime expire;
-      expire.setTime_t( user.getExpire() );
-      kDebug() << "expiration: " << user.getExpire();
-      setCB( cbexpire, (int) expire.toTime_t() == -1, first );
-      if ( (int) expire.toTime_t() == -1 ) expire.setTime_t( 0 );
+      expire.setSecsSinceEpoch( user.getExpire() );
+      qDebug() << "expiration: " << user.getExpire();
+      setCB( cbexpire, (int) expire.toSecsSinceEpoch() == -1, first );
+      if ( (int) expire.toSecsSinceEpoch() == -1 ) expire.setSecsSinceEpoch( 0 );
       if ( first ) {
         lesexpire->setDateTime( expire );
       } else {
         if ( lesexpire->dateTime() != expire ) {
-          expire.setTime_t( 0 );
+          expire.setSecsSinceEpoch( 0 );
           lesexpire->setDateTime( expire );
         }
       }
@@ -646,14 +646,14 @@ void KU_EditUser::loadgroups( bool fixedprivgroup )
           item->setCheckState( Qt::PartiallyChecked );
         }
       if ( index == mSelected.count() ) break;
-      kDebug() << "index: " << index << " count: " << mSelected.count();
+      qDebug() << "index: " << index << " count: " << mSelected.count();
       user = KU_Global::users()->at(mSelected[index++]);
     }
   }
 
   if ( fixedprivgroup ) {
     KU_User user = mSelected.isEmpty() ? mUser : KU_Global::users()->at(mSelected[0]);
-    kDebug() << "privgroup: " << user.getName();
+    qDebug() << "privgroup: " << user.getName();
     if ( !wasprivgr ) {
       QListWidgetItem *item = new QListWidgetItem(user.getName(),lstgrp);
       item->setCheckState( Qt::Checked );
@@ -700,7 +700,7 @@ void KU_EditUser::changed()
   QWidget *widget = (QWidget*) sender();
   if ( mNoChanges.contains( widget ) ) mNoChanges[ widget ]->setChecked( false );
   ischanged = true;
-  kDebug() << "changed";
+  qDebug() << "changed";
 }
 
 void KU_EditUser::gchanged()
@@ -708,14 +708,14 @@ void KU_EditUser::gchanged()
   isgchanged = true;
 }
 
-QString KU_EditUser::mergeLE( KLineEdit *le, const QString &val, bool one )
+QString KU_EditUser::mergeLE( QLineEdit *le, const QString &val, bool one )
 {
   QCheckBox *cb = 0;
   if ( mNoChanges.contains( le ) ) cb = mNoChanges[ le ];
   return ( one || ( cb && !cb->isChecked() ) ) ? le->text() : val;
 }
 
-int KU_EditUser::mergeSB( KIntSpinBox *sb, int val, bool one )
+int KU_EditUser::mergeSB( QSpinBox *sb, int val, bool one )
 {
   QCheckBox *cb = 0;
   if ( mNoChanges.contains( sb ) ) cb = mNoChanges[ sb ];
@@ -725,7 +725,7 @@ int KU_EditUser::mergeSB( KIntSpinBox *sb, int val, bool one )
 void KU_EditUser::mergeUser( const KU_User &user, KU_User &newuser )
 {
   QDateTime epoch ;
-  epoch.setTime_t(0);
+  epoch.setSecsSinceEpoch(0);
   bool one = mSelected.isEmpty();
   bool posix, samba = false;
 
@@ -738,7 +738,7 @@ void KU_EditUser::mergeUser( const KU_User &user, KU_User &newuser )
       newuser.setCaps( newuser.getCaps() | KU_User::Cap_POSIX );
   }
   posix = newuser.getCaps() & KU_User::Cap_POSIX;
-  kDebug() << "posix: " << posix;
+  qDebug() << "posix: " << posix;
   if ( one ) {
     newuser.setName( lbuser->text() );
     newuser.setUID( posix ? leid->text().toInt() : 0 );
@@ -756,7 +756,7 @@ void KU_EditUser::mergeUser( const KU_User &user, KU_User &newuser )
         newuser.setCaps( newuser.getCaps() | KU_User::Cap_Samba );
     }
     samba = newuser.getCaps() & KU_User::Cap_Samba;
-    kDebug() << "user : " << newuser.getName() << " caps: " << newuser.getCaps() << " samba: " << samba;
+    qDebug() << "user : " << newuser.getName() << " caps: " << newuser.getCaps() << " samba: " << samba;
 
     SID sid;
     if ( samba ) {
@@ -798,20 +798,20 @@ void KU_EditUser::mergeUser( const KU_User &user, KU_User &newuser )
       ( leshell->currentIndex() == 0 && !ismoreshells ) ||
       ( leshell->currentIndex() == 1 && ismoreshells ) ) {
 
-      newuser.setShell( QString::null );	//krazy:exclude=nullstrassign for old broken gcc
+      newuser.setShell( QString() );
     } else {
   // TODO: Check shell.
       newuser.setShell( leshell->currentText() );
     }
   } else
-    newuser.setShell( QString::null );	//krazy:exclude=nullstrassign for old broken gcc
+    newuser.setShell( QString() );
 
   newuser.setDisabled( (cbdisabled->checkState() == Qt::PartiallyChecked) ? user.getDisabled() : cbdisabled->isChecked() );
 
   if ( KU_Global::users()->getCaps() & KU_Users::Cap_InetOrg ) {
     newuser.setSurname( mergeLE( lesurname, user.getSurname(), one ) );
     newuser.setEmail( mergeLE( lemail, user.getEmail(), one ) );
-    kDebug() << "surname: " << newuser.getSurname() << " mail: " << newuser.getEmail();
+    qDebug() << "surname: " << newuser.getSurname() << " mail: " << newuser.getEmail();
   }
 
   if ( KU_Global::users()->getCaps() & KU_Users::Cap_Shadow ) {
@@ -833,8 +833,8 @@ void KU_EditUser::mergeUser( const KU_User &user, KU_User &newuser )
         newuser.setExpire( -1 );
         break;
       case Qt::Unchecked:
-        newuser.setExpire( !one && lesexpire->dateTime().toTime_t() == 0 ?
-          user.getExpire() : lesexpire->dateTime().toTime_t() );
+        newuser.setExpire( !one && lesexpire->dateTime().toSecsSinceEpoch() == 0 ?
+          user.getExpire() : lesexpire->dateTime().toSecsSinceEpoch() );
         break;
     }
   } else {
@@ -861,7 +861,7 @@ bool KU_EditUser::saveg()
 
     QListWidgetItem *item = lstgrp->item( row );
 
-    kDebug() << "saveg: group name: " << item->text();
+    qDebug() << "saveg: group name: " << item->text();
     int grpindex = KU_Global::groups()->lookup(item->text());
     if ( grpindex != -1 && item->checkState() != Qt::PartiallyChecked ) {
 
@@ -901,31 +901,31 @@ bool KU_EditUser::checkShell(const QString &shell)
 
 bool KU_EditUser::check()
 {
-  kDebug() << "KU_EditUser::check()";
+  qDebug() << "KU_EditUser::check()";
 
   bool one = mSelected.isEmpty();
   bool posix = !( KU_Global::users()->getCaps() & KU_Users::Cap_Disable_POSIX ) || !( cbposix->isChecked() );
 
   if ( one && posix && leid->text().isEmpty() ) {
-    KMessageBox::sorry( 0, i18n("You need to specify an UID.") );
+    QMessageBox::warning( 0, i18n("Error"), i18n("You need to specify an UID.") );
     return false;
   }
 
   if ( one && posix && lehome->text().isEmpty() ) {
-    KMessageBox::sorry( 0, i18n("You must specify a home directory.") );
+    QMessageBox::warning( 0, i18n("Error"), i18n("You must specify a home directory.") );
     return false;
   }
 
   if ( KU_Global::users()->getCaps() & KU_Users::Cap_InetOrg ) {
     if ( one && lesurname->text().isEmpty() ) {
-      KMessageBox::sorry( 0, i18n("You must fill the surname field.") );
+      QMessageBox::warning( 0, i18n("Error"), i18n("You must fill the surname field.") );
       return false;
     }
   }
 
   if ( KU_Global::users()->getCaps() & KU_Users::Cap_Samba ) {
     if ( one && lerid->text().isEmpty() && !( cbsamba->isChecked() ) ) {
-      KMessageBox::sorry( 0, i18n("You need to specify a samba RID.") );
+      QMessageBox::warning( 0, i18n("Error"), i18n("You need to specify a samba RID.") );
       return false;
     }
   }
@@ -942,12 +942,12 @@ void KU_EditUser::setpwd()
     newpass = pd.getPassword();
     lstchg = now();
     QDateTime datetime;
-    datetime.setTime_t( lstchg );
+    datetime.setSecsSinceEpoch( lstchg );
     if ( KU_Global::users()->getCaps() & KU_Users::Cap_Shadow ||
         KU_Global::users()->getCaps() & KU_Users::Cap_Samba ||
         KU_Global::users()->getCaps() & KU_Users::Cap_BSD ) {
 
-        leslstchg->setText( KGlobal::locale()->formatDateTime( datetime, KLocale::LongDate ) );
+        leslstchg->setText( QLocale().toString( datetime, QLocale::LongFormat ) );
     }
     cbdisabled->setChecked( false );
   }
@@ -955,7 +955,7 @@ void KU_EditUser::setpwd()
 
 void KU_EditUser::accept()
 {
-  kDebug() << "KU_EditUser::slotOk() ischanged: " << ischanged;
+  qDebug() << "KU_EditUser::slotOk() ischanged: " << ischanged;
   if ( ro ) {
     reject();
     return;
@@ -969,7 +969,7 @@ void KU_EditUser::accept()
                && olduid != newuid )
   {
     if ( KU_Global::users()->lookup(newuid) != -1 ) {
-      KMessageBox::sorry( 0,
+      QMessageBox::warning( 0, i18n("Error"),
         i18n("User with UID %1 already exists", newuid) );
       return;
     }
@@ -979,7 +979,7 @@ void KU_EditUser::accept()
     uint newrid = lerid->text().toInt();
     if ( oldrid != newrid ) {
       if ( KU_Global::users()->lookup_sam(newrid) != -1 ) {
-        KMessageBox::sorry( 0,
+        QMessageBox::warning( 0, i18n("Error"),
           i18n("User with RID %1 already exists", newrid) );
         return;
       }
@@ -993,18 +993,16 @@ void KU_EditUser::accept()
   if (oldshell != newshell)
   {
     if (!checkShell(newshell)) {
-      int result = KMessageBox::warningYesNoCancel( 0,
+      int result = QMessageBox::warning( 0, i18n("Unlisted Shell"),
       		i18n("<p>The shell %1 is not yet listed in the file %2. "
       		     "In order to use this shell you must add it to "
       		     "this file first.<br />"
       		     "Do you want to add it now?</p>", newshell, QFile::decodeName(SHELL_FILE)),
-      		i18n("Unlisted Shell"),
-      		KGuiItem(i18n("&Add Shell")),
-      		KGuiItem(i18n("Do &Not Add")));
-      	if (result == KMessageBox::Cancel)
+		QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel );
+	if (result == QMessageBox::Cancel)
       	  return;
 
-      	if (result == KMessageBox::Yes)
+	if (result == QMessageBox::Yes)
       	  addShell(newshell);
     }
   }
@@ -1016,5 +1014,3 @@ void KU_EditUser::accept()
     done( Accepted );
   }
 }
-
-#include "ku_edituser.moc"

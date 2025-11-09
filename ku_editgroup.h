@@ -1,7 +1,6 @@
 /*
- *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
  *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
- *  Maintained by Adriaan de Groot <groot@kde.org>
+ *
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
@@ -23,55 +22,32 @@
 #ifndef _KU_EDITGROUP_H_
 #define _KU_EDITGROUP_H_
 
-#include <QCheckBox>
-#include <QList>
-#include <QTreeWidget>
-
-#include <kdialog.h>
-#include <kcombobox.h>
-#include <klineedit.h>
+#include <QDialog>
+#include <QLineEdit>
+#include <QSpinBox>
+#include <QListWidget>
 
 #include "ku_group.h"
+#include "sid.h"
 
-class KU_EditGroup : public KDialog
+class KU_EditGroup : public QDialog
 {
   Q_OBJECT
 public:
+  KU_EditGroup(QWidget* parent, KU_Group *AGroup, bool samba);
+  KU_Group getGroup() const { return *mGroup; }
 
-  KU_EditGroup(const KU_Group &group, bool add,
-    QWidget* parent = 0);
-
-  virtual ~KU_EditGroup();
-
-  const KU_Group &getGroup() const { return mGroup; }
-
-public slots:
+protected Q_SLOTS:
+  void addUser();
+  void removeUser();
   virtual void accept();
 
-protected slots:
-  void addClicked();
-  void delClicked();
-  void ridSelected( int index );
-
-private:
-  bool mSamba, mAdd;
-  bool ro;
-  KU_Group mGroup;
-  QTreeWidget *m_list_in,*m_list_notin;
-  KLineEdit   *legrpname;
-  KLineEdit   *legid;
-  KComboBox   *lerid;
-  KLineEdit   *ledom;
-  KLineEdit   *ledispname;
-  KLineEdit   *ledesc;
-  KLineEdit   *ledomsid;
-  KComboBox   *letype;
-  QCheckBox   *cbsamba;
-  QString mOldName;
-  typedef struct _RID {
-    uint rid;
-    QString name,desc;
-  } RID;
-  QList<RID> mRids;
+protected:
+  KU_Group *mGroup;
+  bool mSamba;
+  QLineEdit *leName;
+  QSpinBox *sbGid;
+  QListWidget *lwUsers;
 };
+
 #endif // _KU_EDITGROUP_H_

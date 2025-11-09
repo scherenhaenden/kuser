@@ -1,6 +1,6 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
  *  Former maintainer: Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
@@ -19,52 +19,52 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
-#include <qtimer.h>
-#include <kxmlguifactory.h>
-#include <ktoolbar.h>
-#include <kiconloader.h>
-#include <kaction.h>
-#include <klocale.h>
-#include <kstandardaction.h>
-#include <kactioncollection.h>
-#include <ktoggleaction.h>
-#include <kdebug.h>
-#include <kstatusbar.h>
-#include <kedittoolbar.h>
-#include <kicon.h>
+#include <QTimer>
+#include <QToolBar>
+#include <QIcon>
+#include <QAction>
+#include <QStatusBar>
+#include <KActionCollection>
+#include <KToggleAction>
+#include <KStandardAction>
+#include <KXmlGui/kxmlguifactory.h>
+#include <KLocalizedString>
+#include <QDebug>
 
 #include "ku_global.h"
 #include "ku_configdlg.h"
 #include "ku_mainwidget.h"
 #include "ku_selectconn.h"
 #include "ku_mainview.h"
+#include "ku_group.h"
 
-KU_MainWidget::KU_MainWidget() : KXmlGuiWindow(0)
+KU_MainWidget::KU_MainWidget(QWidget *parent) : KXmlGuiWindow(parent)
 {
-  mv = new KU_MainView(this);
+  m_View = new KU_MainView(this);
 
   setupActions();
-  mv->setShowSys( mShowSys->isChecked() );
+  mShowSys->setChecked( KU_Global::kcfg()->showsys() );
+  m_View->setShowSys( mShowSys->isChecked() );
   init();
-  mv->slotTabChanged();
+  m_View->slotTabChanged();
 
-  statusBar()->insertItem(i18n("Reading configuration"), 0);
+  statusBar()->showMessage(i18n("Reading configuration"));
 
-  setCentralWidget(mv);
+  setCentralWidget(m_View);
 
   setupGUI();
 
-  statusBar()->changeItem(i18n("Ready"), 0);
+  statusBar()->showMessage(i18n("Ready"));
 }
 
 KU_MainWidget::~KU_MainWidget()
 {
-  delete mv;
+  delete m_View;
 }
 
 bool KU_MainWidget::queryClose()
 {
-  return mv->queryClose();
+  return m_View->queryClose();
 }
 
 void KU_MainWidget::setupActions()
@@ -75,55 +75,54 @@ void KU_MainWidget::setupActions()
   KStandardAction::preferences(this, SLOT(properties()), actionCollection());
   QAction *action;
 
-  action  = new KAction(KIcon( QLatin1String( "list-add-user") ), i18n("&Add..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "list-add-user") ), i18n("&Add..." ), this);
   actionCollection()->addAction( QLatin1String( "add_user" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(useradd()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(useradd()) );
 
-  action  = new KAction(KIcon( QLatin1String( "user-properties") ), i18n("&Edit..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "user-properties") ), i18n("&Edit..." ), this);
   actionCollection()->addAction( QLatin1String( "edit_user" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(useredit()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(useredit()) );
 
-  action  = new KAction(KIcon( QLatin1String( "list-remove-user") ), i18n("&Delete..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "list-remove-user") ), i18n("&Delete..." ), this);
   actionCollection()->addAction( QLatin1String( "delete_user" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(userdel()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(userdel()) );
 
-  action  = new KAction(KIcon( QLatin1String( "preferences-desktop-user-password") ), i18n("&Set Password..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "preferences-desktop-user-password") ), i18n("&Set Password..." ), this);
   actionCollection()->addAction( QLatin1String( "set_password_user" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(setpwd()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(setpwd()) );
 
-  action  = new KAction(KIcon( QLatin1String( "user-group-new") ) , i18n("&Add..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "user-group-new") ) , i18n("&Add..." ), this);
   actionCollection()->addAction( QLatin1String( "add_group" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(grpadd()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(grpadd()) );
 
-  action  = new KAction(KIcon( QLatin1String( "user-group-properties") ), i18n("&Edit..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "user-group-properties") ), i18n("&Edit..." ), this);
   actionCollection()->addAction( QLatin1String( "edit_group" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(grpedit()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(grpedit()) );
 
-  action  = new KAction(KIcon( QLatin1String( "user-group-delete") ), i18n("&Delete..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "user-group-delete") ), i18n("&Delete..." ), this);
   actionCollection()->addAction( QLatin1String( "delete_group" ), action );
-  connect( action, SIGNAL(triggered(bool)), mv, SLOT(grpdel()) );
+  connect( action, SIGNAL(triggered(bool)), m_View, SLOT(grpdel()) );
 
-  action  = new KAction(KIcon( QLatin1String( "view-refresh") ), i18n("&Reload..." ), this);
+  action  = new QAction(QIcon::fromTheme( QLatin1String( "view-refresh") ), i18n("&Reload..." ), this);
   actionCollection()->addAction( QLatin1String( "reload" ), action );
   connect( action, SIGNAL(triggered(bool)), this, SLOT(reload()) );
 
-  action  = new KAction(i18n("&Select Connection..."), this);
+  action  = new QAction(i18n("&Select Connection..."), this);
   actionCollection()->addAction( QLatin1String( "select_conn" ), action );
   connect( action, SIGNAL(triggered(bool)), this, SLOT(selectconn()) );
 
-  mShowSys  = new KToggleAction(i18n("Show System Users/Groups"), this);
+  mShowSys  = new QAction(i18n("Show System Users/Groups"), this);
+  mShowSys->setCheckable(true);
   actionCollection()->addAction( QLatin1String( "show_sys" ), mShowSys );
   connect( mShowSys, SIGNAL(triggered(bool)), this, SLOT(showSys(bool)) );
-
-  mShowSys->setChecked( KU_Global::kcfg()->showsys() );
 }
 
 void KU_MainWidget::showSys( bool show )
 {
   KU_Global::kcfg()->setShowsys( show );
-  mv->setShowSys( show );
-  mv->reloadUsers();
-  mv->reloadGroups();
+  m_View->setShowSys( show );
+  m_View->reloadUsers();
+  m_View->reloadGroups();
 }
 
 void KU_MainWidget::properties()
@@ -143,53 +142,53 @@ void KU_MainWidget::init()
 {
   bool rw;
 
-  mv->clearUsers();
-  mv->clearGroups();
+  m_View->clearUsers();
+  m_View->clearGroups();
   KU_Global::init();
-  rw = ! ( KU_Global::users()->getCaps() & KU_Users::Cap_ReadOnly );
-  kDebug() << "Users rw()" << rw;
+  rw = ! ( KU_Global::users()->getCaps() & KU_Group::Cap_ReadOnly );
+  qDebug() << "Users rw()" << rw;
   actionCollection()->action(QLatin1String( "add_user" ))->setEnabled( rw );
   actionCollection()->action(QLatin1String( "edit_user" ))->setEnabled( rw );
   actionCollection()->action(QLatin1String( "delete_user" ))->setEnabled( rw );
   actionCollection()->action(QLatin1String( "set_password_user" ))->setEnabled( rw );
   if ( rw ) {
-    connect( mv, SIGNAL(userSelected(bool)),
+    connect( m_View, SIGNAL(userSelected(bool)),
       actionCollection()->action(QLatin1String( "edit_user" )), SLOT(setEnabled(bool)) );
-    connect( mv, SIGNAL(userSelected(bool)),
+    connect( m_View, SIGNAL(userSelected(bool)),
       actionCollection()->action(QLatin1String( "delete_user" )), SLOT(setEnabled(bool)) );
-    connect( mv, SIGNAL(userSelected(bool)),
+    connect( m_View, SIGNAL(userSelected(bool)),
       actionCollection()->action(QLatin1String( "set_password_user" )), SLOT(setEnabled(bool)) );
   } else {
-    disconnect( mv, SIGNAL(userSelected(bool)), 0, 0 );
+    disconnect( m_View, SIGNAL(userSelected(bool)), nullptr, nullptr );
   }
 
-  rw = ! ( KU_Global::groups()->getCaps() & KU_Groups::Cap_ReadOnly );
-  kDebug() << "Groups rw()" << rw;
+  rw = ! ( KU_Global::groups()->getCaps() & KU_Group::Cap_ReadOnly );
+  qDebug() << "Groups rw()" << rw;
   actionCollection()->action(QLatin1String( "add_group" ))->setEnabled( rw );
   actionCollection()->action(QLatin1String( "edit_group" ))->setEnabled( rw );
   actionCollection()->action(QLatin1String( "delete_group" ))->setEnabled( rw );
   if ( rw ) {
-    connect( mv, SIGNAL(groupSelected(bool)),
+    connect( m_View, SIGNAL(groupSelected(bool)),
       actionCollection()->action(QLatin1String( "edit_group" )), SLOT(setEnabled(bool)) );
-    connect( mv, SIGNAL(groupSelected(bool)),
+    connect( m_View, SIGNAL(groupSelected(bool)),
       actionCollection()->action(QLatin1String( "delete_group" )), SLOT(setEnabled(bool)) );
   } else {
-    disconnect( mv, SIGNAL(groupSelected(bool)), 0, 0 );
+    disconnect( m_View, SIGNAL(groupSelected(bool)), nullptr, nullptr );
   }
-  mv->reloadUsers();
-  mv->reloadGroups();
-  QTimer::singleShot( 0, mv, SLOT(slotTabChanged()) );
+  m_View->reloadUsers();
+  m_View->reloadGroups();
+  QTimer::singleShot( 0, m_View, SLOT(slotTabChanged()) );
 }
 
 void KU_MainWidget::slotApplySettings()
 {
-  kDebug() << "settings changed!";
+  qDebug() << "settings changed!";
   init();
 }
 
 void KU_MainWidget::slotApplyConnection()
 {
-  kDebug() << "slotApplyConnection()";
+  qDebug() << "slotApplyConnection()";
   QString conn = sc->connSelected();
   KU_Global::kcfg()->setConnection( conn );
   KU_Global::initCfg( conn );
@@ -203,5 +202,3 @@ void KU_MainWidget::selectconn()
   connect( sc, SIGNAL(okClicked()), SLOT(slotApplyConnection()) );
   sc->show();
 }
-
-#include "ku_mainwidget.moc"

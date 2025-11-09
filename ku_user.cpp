@@ -102,6 +102,51 @@ KU_User::~KU_User()
 {
 }
 
+KU_User &KU_User::operator=( const KU_User &user )
+{
+  if ( this != &user )
+  {
+    mName = user.mName;
+    mFullName = user.mFullName;
+    mHomeDir = user.mHomeDir;
+    mShell = user.mShell;
+    mUid = user.mUid;
+    mGid = user.mGid;
+    mPwd = user.mPwd;
+    mLastChange = user.mLastChange;
+    mMin = user.mMin;
+    mMax = user.mMax;
+    mWarn = user.mWarn;
+    mInactive = user.mInactive;
+    mExpire = user.mExpire;
+    mFlag = user.mFlag;
+    mDisabled = user.mDisabled;
+    mSid = user.mSid;
+    mPgSid = user.mPgSid;
+    mLMPwd = user.mLMPwd;
+    mNTPwd = user.mNTPwd;
+    mHomePath = user.mHomePath;
+    mHomeDrive = user.mHomeDrive;
+    mLoginScript = user.mLoginScript;
+    mProfilePath = user.mProfilePath;
+    mWorkstations = user.mWorkstations;
+    mDomain = user.mDomain;
+    mCaps = user.mCaps;
+    mDeleteHome = user.mDeleteHome;
+    mDeleteMailBox = user.mDeleteMailBox;
+    mSurname = user.mSurname;
+    mEmail = user.mEmail;
+    mOffice1 = user.mOffice1;
+    mOffice2 = user.mOffice2;
+    mAddress = user.mAddress;
+    mOffice = user.mOffice;
+    mWorkPhone = user.mWorkPhone;
+    mHomePhone = user.mHomePhone;
+    mClass = user.mClass;
+  }
+  return *this;
+}
+
 KU_PROPERTY_IMPL(KU_User,int,Caps)
 KU_PROPERTY_IMPL(KU_User,QString,Name)
 KU_PROPERTY_IMPL(KU_User,QString,Surname)

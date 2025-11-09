@@ -1,1 +1,1 @@
-kde4_install_icons( ${ICON_INSTALL_DIR}   )
+install(DIRECTORY kuser.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/48x48/apps)

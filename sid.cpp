@@ -48,6 +48,15 @@ SID::~SID()
 {
 }
 
+SID &SID::operator=( const SID &sid )
+{
+  if ( this != &sid )
+  {
+    mSid = sid.mSid;
+  }
+  return *this;
+}
+
 uint SID::uid2rid( uint uid )
 {
   return( (( uid*RID_MULTIPLIER ) + mAlgRidBase ) | USER_RID_TYPE );

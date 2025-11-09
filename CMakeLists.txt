@@ -1,103 +1,150 @@
-cmake_minimum_required(VERSION 2.8.9)
-project(kuser)
+cmake_minimum_required(VERSION 3.16)
+project(kuser VERSION 0.1 LANGUAGES CXX)
 
-# search packages used by KDE
-find_package(KDE4 REQUIRED)
-include (KDE4Defaults)
-include (MacroLibrary)
+# ---- Options (porting toggles) ----
+option(USE_KF6 "Build against KF6/Qt6 instead of KF5/Qt5" OFF)
+option(ENABLE_LDAP "Build LDAP integration" OFF)               # OFF while porting; flip ON later
+option(ENABLE_TRANSLATIONS "Install KI18n .po catalogs" OFF)   # OFF while porting; flip ON later
 
-add_definitions (${QT_DEFINITIONS} ${KDE4_DEFINITIONS})
-add_definitions( -DQT_NO_CAST_FROM_ASCII )
-add_definitions( -DQT_NO_CAST_TO_ASCII )
-add_definitions(-DQT_USE_FAST_CONCATENATION -DQT_USE_FAST_OPERATOR_PLUS)
-
-include_directories (${QDBUS_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR} ${KDE4_INCLUDES})
-
-find_package(KdepimLibs REQUIRED)
-
-include(CheckFunctionExists)
-include(CheckIncludeFiles)
-include(CheckLibraryExists)
-
-include(TestBigEndian)
-
-add_subdirectory(pics)
-add_subdirectory(toolbar)
-add_subdirectory(icon)
-add_subdirectory(doc)
-
-# use the project-specific _SOURCE_DIR variable (set by the project() call above), Alex
-include_directories(${kuser_SOURCE_DIR} ${KDEPIMLIBS_INCLUDE_DIR})
-
-set(KU_HOMEDIR_PERM 0700 CACHE STRING "Default home directory permissions")
-set(KU_MAILBOX_GID 0 CACHE STRING "Default GID of the created mbox file")
-set(KU_MAILBOX_PERM 0660 CACHE STRING "Default mbox file permissions")
-set(KU_HOMETEMPLATE "/home/%u" CACHE STRING "Default home directory template")
-set(KU_FIRSTUID 500 CACHE STRING "First UID of normal users")
-set(KU_FIRSTGID 500 CACHE STRING "First GID of normal users")
-set(KU_USERPRIVATEGROUP true CACHE STRING "User private groups by default")
-
-check_include_files(shadow.h HAVE_SHADOW_H)
-check_include_files(crypt.h HAVE_CRYPT_H)
-check_include_files(sys/stat.h HAVE_SYS_STAT_H)
-check_include_files(unistd.h HAVE_UNISTD_H)
-check_include_files(paths.h HAVE_PATHS_H)
-check_library_exists(crypt crypt "" HAVE_CRYPT_LIBRARY)
-
-set(CMAKE_REQUIRED_INCLUDES pwd.h)
-check_function_exists(fgetpwent HAVE_FGETPWENT)
-set(CMAKE_REQUIRED_INCLUDES grp.h)
-check_function_exists(fgetgrent HAVE_FGETGRENT)
-set(CMAKE_REQUIRED_INCLUDES shadow.h)
-check_function_exists(fgetspent HAVE_FGETSPENT)
-
-test_big_endian(WORDS_BIGENDIAN)
-
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ku_config.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/ku_config.h)
-
-
-set(kuser_SRCS
-	ku_mainwidget.cpp
-	ku_mainview.cpp
-	ku_edituser.cpp
-	ku_editgroup.cpp
-	ku_usermodel.cpp
-	ku_groupmodel.cpp
-	ku_deluser.cpp
-	ku_user.cpp
-	ku_group.cpp
-	ku_main.cpp
-	ku_misc.cpp
-	ku_pwdlg.cpp
-	ku_adduser.cpp
-	ku_configdlg.cpp
-	ku_global.cpp
-	sid.cpp
-	ku_userfiles.cpp
-	ku_groupfiles.cpp
-	ku_userldap.cpp
-	ku_groupldap.cpp
-	ku_usersystem.cpp
-	ku_groupsystem.cpp
-	ku_selectconn.cpp
+# ---- ECM & KDE basics ----
+# Make sure 'extra-cmake-modules' (ECM) is installed on your system.
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH
+    ${ECM_MODULE_PATH}
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake
 )
 
-kde4_add_kcfg_files(kuser_SRCS ku_prefs.kcfgc)
+include(KDEInstallDirs)
+include(KDECMakeSettings)
+include(KDECompilerSettings NO_POLICY_SCOPE)
 
-kde4_add_ui_files(kuser_SRCS ku_filessettings.ui ku_generalsettings.ui ku_ldapsettings.ui ku_ldapsamba.ui ku_passwordpolicy.ui)
+# Helpful summaries at the end
+include(FeatureSummary)
 
-kde4_add_executable(kuser ${kuser_SRCS})
+# ---- Qt / KF selection ----
+if (USE_KF6)
+  set(QT_MIN 6.5)        # pick a sane minimum your distro has
+  find_package(Qt6 ${QT_MIN} REQUIRED COMPONENTS Core Widgets Gui)
+  find_package(KF6 REQUIRED COMPONENTS CoreAddons I18n WidgetsAddons)
+  set(KFNS KF6)          # namespace prefix helper
+  set(QTNS Qt6)
+else()
+  set(QT_MIN 5.15.2)
+  find_package(Qt5 ${QT_MIN} REQUIRED COMPONENTS Core Widgets Gui)
+  find_package(KF5 REQUIRED COMPONENTS CoreAddons I18n WidgetsAddons XmlGui Completion)
+  set(KFNS KF5)
+  set(QTNS Qt5)
+endif()
 
-target_link_libraries(kuser ${KDE4_KIO_LIBS} ${KDE4_KLDAP_LIBS} ${KDE4_TARGET_PREFIX}kntlm)
-if(HAVE_CRYPT_LIBRARY)
-	target_link_libraries(kuser crypt)
-endif(HAVE_CRYPT_LIBRARY)
+# ---- Translations (KI18n) ----
+# We always require KI18n for i18n API, but whether we install catalogs is optional.
+# The macro we want is 'ki18n_install(po)' (not ecm_process_po_files).
+# If you use Qt .ts/.qm flows, use 'ecm_install_po_files_as_qm' instead.
+if (ENABLE_TRANSLATIONS)
+  # po/ is the default KDE layout; adjust if yours differs.
+  ki18n_install(po)
+endif()
 
-install(TARGETS kuser ${INSTALL_TARGETS_DEFAULT_ARGS})
+# ---- LDAP (KPimX Ldap) optional ----
+set(HAVE_KPIM_LDAP 0)
+if (ENABLE_LDAP)
+  if (USE_KF6)
+    # KF6 era
+    find_package(KPim6Ldap QUIET)
+    if (KPim6Ldap_FOUND)
+      set(HAVE_KPIM_LDAP 1)
+    endif()
+  else()
+    # KF5 era
+    # Do NOT pin to a mismatched "5.115.0"; pick none or a broad minimum.
+    find_package(KPim5Ldap QUIET)
+    if (KPim5Ldap_FOUND)
+      set(HAVE_KPIM_LDAP 1)
+    endif()
+  endif()
+endif()
+
+# ---- Sources ----
+# Split your LDAP code, if possible, to keep conditionals tidy
+set(KUSER_SOURCES
+  ku_main.cpp
+  ku_mainwidget.cpp
+  ku_mainview.cpp
+  ku_global.cpp
+  ku_configdlg.cpp
+  ku_user.cpp
+  ku_group.cpp
+  ku_usersystem.cpp
+  ku_groupsystem.cpp
+  ku_userfiles.cpp
+  ku_groupfiles.cpp
+  ku_misc.cpp
+  ku_usermodel.cpp
+  ku_groupmodel.cpp
+  ku_adduser.cpp
+  ku_edituser.cpp
+  ku_deluser.cpp
+  ku_addgroup.cpp
+  ku_editgroup.cpp
+  ku_delgroup.cpp
+  ku_pwdlg.cpp
+  ku_selectconn.cpp
+  sid.cpp
+  ku_prefs.cpp
+)
+
+if (HAVE_KPIM_LDAP)
+  list(APPEND KUSER_SOURCES
+    ku_userldap.cpp
+    ku_groupldap.cpp
+  )
+endif()
+
+add_executable(kuser ${KUSER_SOURCES})
+
+# ---- Target properties ----
+target_compile_features(kuser PRIVATE cxx_std_17)
+if (MSVC)
+  target_compile_options(kuser PRIVATE /permissive- /W4)
+else()
+  target_compile_options(kuser PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ---- Link libraries ----
+if (USE_KF6)
+  target_link_libraries(kuser PRIVATE
+    ${QTNS}::Core ${QTNS}::Gui ${QTNS}::Widgets
+    ${KFNS}::CoreAddons ${KFNS}::I18n ${KFNS}::WidgetsAddons
+  )
+else()
+  target_link_libraries(kuser PRIVATE
+    ${QTNS}::Core ${QTNS}::Gui ${QTNS}::Widgets
+    ${KFNS}::CoreAddons ${KFNS}::I18n ${KFNS}::WidgetsAddons ${KFNS}::XmlGui ${KFNS}::Completion
+  )
+endif()
+
+if (HAVE_KPIM_LDAP)
+  if (USE_KF6)
+    target_link_libraries(kuser PRIVATE KPim6::Ldap)
+  else()
+    target_link_libraries(kuser PRIVATE KPim5::Ldap)
+  endif()
+  target_compile_definitions(kuser PRIVATE -DHAVE_KPIM_LDAP=1)
+else()
+  message(STATUS "KPim Ldap not found or disabled — building without LDAP support.")
+endif()
+
+# ---- Install ----
+install(TARGETS kuser ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+# Install the UI description file
+install(FILES kuserui.rc DESTINATION ${KDE_INSTALL_DATADIR}/kxmlgui5/kuser)
+
+# Install the desktop file
+install(FILES kuser.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+
+# Install the icon
+install(FILES icon/kuser.png DESTINATION ${KDE_INSTALL_ICONDIR})
 
 
-########### install files ###############
-
-install(PROGRAMS kuser.desktop DESTINATION ${XDG_APPS_INSTALL_DIR})
-install(FILES kuserui.rc DESTINATION ${DATA_INSTALL_DIR}/kuser)
-install(FILES kuser.kcfg  DESTINATION ${KCFG_INSTALL_DIR})
+# ---- Feature summary ----
+feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

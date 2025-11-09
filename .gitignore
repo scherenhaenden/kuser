@@ -1,0 +1,7 @@
+build/
+*.so
+*.o
+
+# KDE config generated files
+ku_prefs.h
+ku_prefs.cpp

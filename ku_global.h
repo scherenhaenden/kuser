@@ -1,6 +1,6 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
  *  Maintained by Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
@@ -24,6 +24,7 @@
 
 #include "ku_user.h"
 #include "ku_group.h"
+#include "ku_prefs_fix.h"
 
 class KU_Global {
 public:
@@ -32,7 +33,7 @@ public:
   static void displayUsersError();
   static void displayGroupsError();
 
-  static KU_PrefsBase *kcfg();
+  static KU_Prefs *kcfg();
   static KU_Users *users();
   static KU_Groups *groups();
 
@@ -43,7 +44,7 @@ private:
   static KU_Users *mUsers;
   static KU_Groups *mGroups;
 
-  static KU_PrefsBase *mCfg;
+  static KU_Prefs *mCfg;
 };
 
 //extern KU_Global *kug;

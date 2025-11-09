@@ -1,6 +1,6 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
  *  Former maintainer: Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
@@ -16,71 +16,76 @@
  *  You should have received a copy of the GNU Library General Public License
  *  along with this library; see the file COPYING.LIB.  If not, write to
  *  the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
- *  Boston, MA 02110-1301, USA.
+ *  Boston, MA 2110-1301, USA.
  **/
 
 
-#include <stdio.h>
+#include <QHeaderView>
+#include <QMessageBox>
+#include <QTimer>
+#include <ctime>
 
+#include <KLocalizedString>
+#include <KMessageBox>
+#include <KStandardGuiItem>
 
-#include <kinputdialog.h>
-#include <ktoolbar.h>
-#include <kiconloader.h>
-#include <kmessagebox.h>
-#include <klocale.h>
-#include <kdebug.h>
-
+#include "ku_global.h"
 #include "ku_misc.h"
-#include "ku_edituser.h"
+#include "ku_mainview.h"
 #include "ku_adduser.h"
 #include "ku_deluser.h"
-#include "ku_pwdlg.h"
+#include "ku_edituser.h"
+#include "ku_addgroup.h"
+#include "ku_delgroup.h"
 #include "ku_editgroup.h"
-#include "ku_global.h"
+#include "ku_pwdlg.h"
 
-#include "ku_mainview.h"
-
-KU_MainView::KU_MainView(QWidget *parent) : KTabWidget(parent)
+KU_MainView::KU_MainView(QWidget *parent) : QTabWidget(parent)
 {
   init();
-}
-
-void KU_MainView::init() {
-
-  users = 0;
-  groups = 0;
-  usermodel = 0;
-  groupmodel = 0;
-
-  userview = new QTreeView( 0 );
-  userview->setSelectionMode( QAbstractItemView::ExtendedSelection );
-  userview->setItemsExpandable( false );
-  userview->setRootIsDecorated( false );
-  userview->setSortingEnabled( true );
-  userview->setUniformRowHeights( true );
-  addTab( userview, i18n("Users") );
-
-  groupview = new QTreeView( 0 );
-  groupview->setSelectionMode( QAbstractItemView::ExtendedSelection );
-  groupview->setItemsExpandable( false );
-  groupview->setRootIsDecorated( false );
-  groupview->setSortingEnabled( true );
-  groupview->setUniformRowHeights( true );
-  addTab( groupview, i18n("Groups") );
-
-  connect(userview, SIGNAL(activated(QModelIndex)), this, SLOT(userSelected()));
-  connect(groupview, SIGNAL(activated(QModelIndex)), this, SLOT(groupSelected()));
-
-  connect(this, SIGNAL(currentChanged(int)), this, SLOT(slotTabChanged()));
+  connect( this, SIGNAL(currentChanged(int)), this, SLOT(slotTabChanged()) );
 }
 
 KU_MainView::~KU_MainView()
 {
+  delete userview;
+  delete groupview;
+  delete usermodel;
+  delete groupmodel;
+}
+
+void KU_MainView::init()
+{
+  users = nullptr;
+  groups = nullptr;
+  usermodel = nullptr;
+  groupmodel = nullptr;
+
+  userview = new QTreeView( nullptr );
+  userview->setSelectionMode( QAbstractItemView::ExtendedSelection );
+  userview->setRootIsDecorated( false );
+  userview->setSortingEnabled(true);
+  connect(userview->selectionModel(), SIGNAL(selectionChanged(const QItemSelection&, const QItemSelection&)), this, SLOT(userSelected()));
+  addTab( userview, i18n("Users") );
+
+  groupview = new QTreeView( nullptr );
+  groupview->setSelectionMode( QAbstractItemView::ExtendedSelection );
+  groupview->setRootIsDecorated( false );
+  groupview->setSortingEnabled(true);
+  connect(groupview->selectionModel(), SIGNAL(selectionChanged(const QItemSelection&, const QItemSelection&)), this, SLOT(groupSelected()));
+  addTab( groupview, i18n("Groups") );
+}
+
+bool KU_MainView::queryClose()
+{
+  return ( updateUsers() && updateGroups() );
 }
 
 void KU_MainView::slotTabChanged()
 {
-  if (currentWidget() == userview)
+  int index = currentIndex();
+  qDebug("current tab changed to %i", index);
+  if ( index == 0 )
   {
      emit userSelected(true);
      emit groupSelected(false);
@@ -94,423 +99,300 @@ void KU_MainView::slotTabChanged()
 
 void KU_MainView::clearUsers()
 {
-//  lbusers->clear();
-}
-
-void KU_MainView::clearGroups()
-{
-//  lbgroups->clear();
+  users = KU_Global::users();
+  if ( users ) {
+    users->clear();
+  }
 }
 
 void KU_MainView::reloadUsers()
 {
   users = KU_Global::users();
-  if ( usermodel == 0 ) {
-    usermodel = new KU_UserModel;
-    userproxymodel.setSourceModel( usermodel );
-    userview->setModel( &userproxymodel );
+  if ( users ) {
+    users->reload();
+    if ( usermodel == nullptr ) {
+      usermodel = new KU_UserModel( users );
+      userproxymodel = new QSortFilterProxyModel(this);
+      userproxymodel->setSourceModel(usermodel);
+      userview->setModel( userproxymodel );
+    }
+    usermodel->init();
+    userview->resizeColumnToContents( 0 );
   }
-  userproxymodel.setFirstUser( mShowSys ? 0 : KU_Global::kcfg()->firstUID() );
-  usermodel->init();
-  userview->sortByColumn( 0, Qt::AscendingOrder );
+}
+
+void KU_MainView::clearGroups()
+{
+  groups = KU_Global::groups();
+  if ( groups ) {
+    groups->clear();
+  }
 }
 
 void KU_MainView::reloadGroups()
 {
   groups = KU_Global::groups();
-  if ( groupmodel == 0 ) {
-    groupmodel = new KU_GroupModel;
-    groupproxymodel.setSourceModel( groupmodel );
-    groupview->setModel( &groupproxymodel );
+  if ( groups ) {
+    groups->reload();
+    if ( groupmodel == nullptr ) {
+      groupmodel = new KU_GroupModel( groups );
+      groupproxymodel = new QSortFilterProxyModel(this);
+      groupproxymodel->setSourceModel(groupmodel);
+      groupview->setModel( groupproxymodel );
+    }
+    groupmodel->init();
+    groupview->resizeColumnToContents( 0 );
   }
-  groupproxymodel.setFirstGroup( mShowSys ? 0 : KU_Global::kcfg()->firstGID() );
-  groupmodel->init();
-  groupview->sortByColumn( 0, Qt::AscendingOrder );
-}
-
-bool KU_MainView::queryClose()
-{
-  return true;
 }
 
 void KU_MainView::setpwd()
 {
-  QModelIndexList selectedindexes = userview->selectionModel()->selectedIndexes();
-  int count = selectedindexes.count() / usermodel->columnCount();
-
-  if ( count == 0 ) return;
-  if ( count > 1 ) {
-    if ( KMessageBox::questionYesNo( 0,
-      i18n("You have selected %1 users. Do you really want to change the password for all the selected users?",
-		  count ), QString(), KGuiItem(i18n("Change")), KGuiItem(i18n("Do Not Change")) ) == KMessageBox::No ) return;
+  QModelIndexList selectedindexes = userview->selectionModel()->selectedRows();
+  if ( selectedindexes.isEmpty() ) {
+    if ( QMessageBox::question( nullptr, i18n("Change Password"),
+      i18n("You have not selected any users. Change password for all users?"))
+         == QMessageBox::No )
+      return;
+    // FIXME
+    return;
   }
-  KU_PwDlg d( this );
-  if ( d.exec() != QDialog::Accepted ) return;
 
-  KU_User user;
-  int index;
-
-  foreach( const QModelIndex &selectedindex, selectedindexes ) {
-    if ( selectedindex.column() != 0 ) continue;
-    index = userproxymodel.mapToSource(selectedindex).row();
-    user = users->at( index );
-    kDebug() << "Changing password for '" << user.getName() << "'";
-    users->createPassword( user, d.getPassword() );
-    user.setLastChange( now() );
-    user.setDisabled( false );
-    users->mod( index, user );
+  for ( const QModelIndex &selectedindex : selectedindexes ) {
+    QModelIndex index = userproxymodel->mapToSource(selectedindex);
+    KU_User &user = (*users)[ index.row() ];
+    KU_PwDlg *pwdlg = new KU_PwDlg(this);
+    if ( pwdlg->exec() )
+    {
+      users->createPassword( user, pwdlg->getPassword() );
+    }
+    delete pwdlg;
   }
-  updateUsers();
-}
-
-void KU_MainView::userSelected()
-{
-  useredit();
-}
-
-void KU_MainView::groupSelected()
-{
-  grpedit();
 }
 
 void KU_MainView::useradd()
 {
+  if (!users) return;
+
   KU_User user;
+  bool samba = users->getCaps() & KU_User::Cap_Samba;
 
-  setCurrentIndex(0);
-
-  uid_t uid, rid = 0;
-  bool samba = users->getCaps() & KU_Users::Cap_Samba;
-
-  if ((uid = users->first_free()) == KU_Users::NO_FREE) {
-    KMessageBox::sorry( 0, i18n("You have run out of uid space.") );
-    return;
-  }
-/*
-  if ( samba && (rid = users->first_free_sam()) == 0) {
-    KMessageBox::sorry( 0, i18n("You have run out of user RID space.") );
-    return;
-  }
-*/
-  if ( samba ) rid = SID::uid2rid( uid );
-  bool ok;
-  QString name = KInputDialog::getText( QString::null,	//krazy:exclude=nullstrassign for old broken gcc
-    i18n("Please type the name of the new user:"),
-    QString(), &ok );
-
-  if ( !ok ) return;
-
-  if ( users->lookup( name ) != -1 ) {
-    KMessageBox::sorry( 0, i18n("User with name %1 already exists.", name ) );
+  if ( users->first_free() == KU_Users::NO_FREE ) {
+    QMessageBox::warning( nullptr, i18n("Error"), i18n("You have run out of uid space.") );
     return;
   }
 
-  user.setCaps( samba ? KU_User::Cap_POSIX | KU_User::Cap_Samba : KU_User::Cap_POSIX );
-  user.setUID( uid );
-  user.setName( name );
+  KU_AddUser au(this, samba, users->first_free(), groups->first_free());
+  if ( au.exec() )
+  {
+    QString name = au.leName->text();
 
-  if ( samba ) {
-    SID sid;
-    sid.setDOM( users->getDOMSID() );
-    sid.setRID( rid );
-    user.setSID( sid );
-    user.setProfilePath( KU_Global::kcfg()->samprofilepath().replace( QLatin1String( "%U" ),name,Qt::CaseInsensitive ) );
-    user.setHomePath( KU_Global::kcfg()->samhomepath().replace( QLatin1String( "%U" ), name,Qt::CaseInsensitive ) );
-    user.setHomeDrive( KU_Global::kcfg()->samhomedrive() );
-    user.setLoginScript( KU_Global::kcfg()->samloginscript() );
-    user.setDomain( KU_Global::kcfg()->samdomain() );
-  }
-
-  user.setShell( KU_Global::kcfg()->shell() );
-  user.setHomeDir( KU_Global::kcfg()->homepath().replace( QLatin1String( "%U" ), name,Qt::CaseInsensitive ) );
-  if ( users->getCaps() & KU_Users::Cap_Shadow || samba ) {
-    user.setLastChange( now() );
-  }
-
-  user.setMin( KU_Global::kcfg()->smin() );
-  user.setMax( KU_Global::kcfg()->smax() );
-  user.setWarn( KU_Global::kcfg()->swarn() );
-  user.setInactive( KU_Global::kcfg()->sinact() );
-  user.setExpire( KU_Global::kcfg()->sneverexpire() ? (uint) -1 :
-    (KU_Global::kcfg()->sexpire()).toTime_t() );
-
-  bool privgroup = KU_Global::kcfg()->userPrivateGroup();
-
-  if ( !privgroup ) user.setGID( KU_Global::kcfg()->defaultgroup() );
-
-  KU_AddUser au( user, privgroup, this );
-
-  au.setCreateHomeDir( KU_Global::kcfg()->createHomeDir() );
-  au.setCopySkel( KU_Global::kcfg()->copySkel() );
-
-  if ( au.exec() == QDialog::Rejected ) {
-    return;
-  }
-  user = au.getNewUser();
-  kDebug() << " surname: " << user.getSurname();
-  if ( privgroup ) {
-    KU_Group group;
-    int index;
-
-    index = groups->lookup(user.getName());
-    //if no group exists with the user's name, create one
-    if ( index == -1 ) {
-      gid_t gid;
-      if ( groups->lookup( user.getUID() ) == -1 ) {
-        gid = user.getUID();
-      } else {
-        gid = groups->first_free();
-      }
-      kDebug() << "private group GID: " << gid;
-      uid_t rid = 0;
-//      if ( samba ) rid = KU_Global::getGroups().first_free_sam();
-      if ( samba ) rid = SID::gid2rid( gid );
-      if ( gid == KU_Groups::NO_FREE || ( samba && rid == 0 ) ) {
-        groups->cancelMods();
-        return;
-      }
-      group.setGID( gid );
-      if ( samba && ( user.getCaps() & KU_User::Cap_Samba ) ) {
-        SID sid;
-        sid.setDOM( groups->getDOMSID() );
-        sid.setRID( rid );
-        group.setSID( sid );
-        group.setDisplayName( user.getName() );
-        group.setCaps( KU_Group::Cap_Samba );
-      }
-      group.setName( user.getName() );
-      groups->add( group );
-    } else {
-      group = groups->at(index);
+    if ( users->lookup( name ) > -1 )
+    {
+      QMessageBox::warning( nullptr, i18n("Error"), i18n("User with name %1 already exists.", name ) );
+      return;
     }
-    user.setGID( group.getGID() );
-    user.setPGSID( group.getSID() );
+
+    user.setName( name );
+    user.setFullName( au.leFullName->text() );
+    user.setHomeDir( au.leHome->text() );
+    user.setShell( au.leShell->text() );
+    user.setUID( au.sbUid->value() );
+    user.setGID( au.sbGid->value() );
+    user.setDeleteHome( au.cbDelHome->isChecked() );
+    user.setDeleteMailBox( au.cbDelMail->isChecked() );
+
+    if ( users->getCaps() & KU_User::Cap_Shadow || samba ) {
+      user.setLastChange( time(nullptr) );
+    }
+
+    if ( samba ) {
+      user.setSID( au.getSID() );
+      user.setPGSID( au.getPGSID() );
+    }
+
+    if ( au.createPrivateGroup() ) {
+      // TODO
+    }
+
+    user = au.getNewUser();
+
+    users->add( user );
+    usermodel->init();
   }
-  users->doCreate(&user);
-  users->add( user );
-  if ( !updateUsers() ) {
-    groups->cancelMods();
-    return;
-  }
-  updateGroups();
 }
 
 void KU_MainView::useredit()
 {
+  if (!users) return;
+
   QList<int> selected;
-  QModelIndexList selectedindexes = userview->selectionModel()->selectedIndexes();
+  QModelIndexList selectedindexes = userview->selectionModel()->selectedRows();
 
-  foreach( const QModelIndex &selectedindex, selectedindexes ) {
-    if ( selectedindex.column() == 0 )
-      selected.append( userproxymodel.mapToSource(selectedindex).row() );
+  for ( const QModelIndex &selectedindex : selectedindexes ) {
+    QModelIndex index = userproxymodel->mapToSource(selectedindex);
+    selected << index.row();
   }
-  if ( selected.isEmpty() ) return;
 
-  KU_EditUser editUser( selected, this );
-  if ( editUser.exec() == QDialog::Rejected ) return;
+  bool samba = users->getCaps() & KU_User::Cap_Samba;
 
-  KU_User user;
-  foreach(int i, selected) {
-    editUser.mergeUser( users->at(i), user );
-    users->mod( i, user );
+  for (int i : selected) {
+    KU_User &user = (*users)[i];
+    KU_EditUser eu( this, &user, samba,
+      (users->getCaps() & KU_User::Cap_Shadow) != 0 );
+    if ( eu.exec() )
+    {
+      users->mod( i, eu.getUser() );
+    }
   }
-  updateUsers();
-  updateGroups();
 }
 
 void KU_MainView::userdel()
 {
-  QModelIndex currentindex = userview->selectionModel()->currentIndex();
-  if ( !currentindex.isValid() ) return;
+  if (!users) return;
+  QModelIndexList selectedindexes = userview->selectionModel()->selectedRows();
+  if ( selectedindexes.isEmpty() )
+    return;
 
-  int index = userproxymodel.mapToSource(currentindex).row();
-  kDebug() << "selected index: " << index;
-
-  KU_User user = users->at(index);
-  QString username = user.getName();
-  gid_t gid = user.getGID();
-  KU_DelUser dlg(&user, this);
-
-  if ( dlg.exec() == QDialog::Rejected )
-     return;
-
-  user.setDeleteHome( dlg.getDeleteHomeDir() );
-  user.setDeleteMailBox( dlg.getDeleteMailBox() );
-
-
-  users->doDelete(&user);
-  users->del( index );
-  if ( !updateUsers() ) return;
-
-  for ( int i = 0; i < groups->count(); i++ ) {
-    KU_Group group = groups->at(i);
-    kDebug() << "group: " << group.getName();
-    if ( group.lookup_user( username ) ) {
-      kDebug() << "group: " << group.getName() << " found user: " << username;
-      group.removeUser( username );
-      groups->mod( i, group );
-    }
+  QList<int> selected;
+  for ( const QModelIndex &selectedindex : selectedindexes ) {
+    QModelIndex index = userproxymodel->mapToSource(selectedindex);
+    selected << index.row();
   }
 
-  if ( KU_Global::kcfg()->userPrivateGroup() ) {
-
-    int i = groups->lookup( gid );
-    if ( i != -1 &&
-      KMessageBox::questionYesNo( 0, i18n("You are using private groups.\n"
-        "Do you want to delete the user's private group '%1'?",
-         groups->at(i).getName()), QString(),
-        KStandardGuiItem::del(), KGuiItem(i18n("Do Not Delete"))) == KMessageBox::Yes) {
-      kDebug() << "del private group";
-      groups->del( i );
+  for ( int i : selected )
+  {
+    KU_User &user = (*users)[i];
+    KU_DelUser du( &user, this );
+    if ( du.exec() ) {
+      int index = groups->lookup( user.getName() );
+      if ( index > -1 ) {
+        if ( QMessageBox::question( nullptr, i18n("Delete Group"), i18n("You are using private groups.\n"
+          "Do you want to delete the private group for this user?") ) == QMessageBox::Yes )
+        {
+          groups->del( index );
+        }
+      }
+      users->del( i );
     }
   }
-  kDebug() << "update groups";
-  updateGroups();
-
 }
 
 void KU_MainView::grpadd()
 {
-  setCurrentIndex(1);
+  if (!groups) return;
 
-  gid_t gid;
-
-  if ( (gid = groups->first_free()) == KU_Groups::NO_FREE )
-  {
-    KMessageBox::sorry( 0, i18n("You have run out of gid space.") );
+  if ( groups->first_free() == KU_Groups::NO_FREE ) {
+    QMessageBox::warning( nullptr, i18n("Error"), i18n("You have run out of gid space.") );
     return;
   }
-/*
-  if ( samba && (rid = KU_Global::getGroups().first_free_sam()) == 0 )
-  {
-    KMessageBox::sorry( 0, i18n("You have run out of group RID space.") );
-    return;
-  }
-*/
-  KU_Group group;
-  group.setGID(gid);
-  if ( groups->getCaps() & KU_Groups::Cap_Samba ) {
-    uid_t rid = SID::gid2rid( gid );
-    SID sid;
-    sid.setRID( rid );
-    sid.setDOM( groups->getDOMSID() );
-    group.setSID( sid );
-  }
-  KU_EditGroup egdlg( group, true );
 
-  if ( egdlg.exec() == QDialog::Rejected ) {
-    return;
+  KU_AddGroup ag(this, groups->first_free());
+  if ( ag.exec() ) {
+    KU_Group group;
+    group.setName( ag.leName->text() );
+    group.setGID( ag.sbGid->value() );
+    if ( groups->getCaps() & KU_Group::Cap_Samba ) {
+      group.setSID( ag.getSID() );
+    }
+    groups->add( group );
+    groupmodel->init();
   }
-  groups->add(egdlg.getGroup());
-  updateGroups();
 }
 
 void KU_MainView::grpedit()
 {
-  QModelIndex currentindex = groupview->selectionModel()->currentIndex();
-  if ( !currentindex.isValid() ) return;
+  if (!groups) return;
+  QModelIndexList selectedindexes = groupview->selectionModel()->selectedRows();
+  if ( selectedindexes.isEmpty() )
+    return;
 
-  int index = groupproxymodel.mapToSource(currentindex).row();
-  kDebug() << "selected index: " << index;
+  bool samba = ( groups->getCaps() & KU_Group::Cap_Samba );
 
-  KU_Group group = groups->at(index);
-
-  kDebug() << "The SID for group " << group.getName() << " is: '" << group.getSID().getSID() << "'";
-  if ( ( groups->getCaps() & KU_Groups::Cap_Samba ) &&
-       ( group.getCaps() & KU_Group::Cap_Samba ) &&
-         group.getSID().isEmpty() ) {
-    SID sid;
-    sid.setDOM( groups->getDOMSID() );
-//    sid.setRID( KU_Global::getGroups().first_free_sam() );
-    sid.setRID( SID::gid2rid( group.getGID() ) );
-    group.setSID( sid );
-    kDebug() << "The new SID for group " << group.getName() << " is: " << sid.getSID();
-  }
-  KU_EditGroup egdlg( group, false );
-
-  if ( egdlg.exec() == QDialog::Accepted ) {
-    groups->mod( index, egdlg.getGroup() );
-    updateGroups();
+  for ( const QModelIndex &selectedindex : selectedindexes ) {
+    QModelIndex index = groupproxymodel->mapToSource(selectedindex);
+    KU_Group &group = (*groups)[index.row()];
+    KU_EditGroup eg(this, &group, samba);
+    if ( eg.exec() )
+    {
+      groups->mod( index.row(), eg.getGroup() );
+    }
   }
 }
 
 void KU_MainView::grpdel()
 {
-  QList<int> selected;
-  QModelIndexList selectedindexes = groupview->selectionModel()->selectedIndexes();
+  if (!groups) return;
+  QModelIndexList selectedindexes = groupview->selectionModel()->selectedRows();
+  if ( selectedindexes.isEmpty() )
+    return;
 
-  foreach( const QModelIndex &selectedindex, selectedindexes ) {
-    if ( selectedindex.column() == 0 )
-      selected.append( groupproxymodel.mapToSource(selectedindex).row() );
-  }
-  if ( selected.isEmpty() ) return;
-
-  KU_Group group;
-  int index;
-
-  for ( index = 0; index < selected.count(); index++ ) {
-    group = groups->at( selected.at( index ) );
-
-    KU_Users::const_iterator it = users->constBegin();
-    while ( it != users->constEnd() ) {
-      if ( it->getGID() == group.getGID() ) {
-        KMessageBox::error( 0, i18n( "The group '%1' is the primary group of one or more users (such as '%2'); it cannot be deleted.", group.getName(), it->getName() ) );
+  QStringList busy_groups;
+  for ( const QModelIndex &selectedindex : selectedindexes ) {
+    QModelIndex index = groupproxymodel->mapToSource(selectedindex);
+    KU_Group &group = (*groups)[index.row()];
+    for ( KU_UserConstIterator it = users->begin(); it != users->end(); ++it )
+    {
+      if ( it->getGID() == group.getGID() )
+      {
+        QMessageBox::critical( nullptr, i18n("Error"), i18n( "The group '%1' is the primary group of one or more users (such as '%2'); it cannot be deleted.", group.getName(), it->getName() ) );
         return;
       }
-      ++it;
     }
   }
 
-  if ( selected.count() == 1 ) {
-      if (KMessageBox::warningContinueCancel( 0,
-        i18n("Do you really want to delete the group '%1'?", group.getName()),
-        QString(), KStandardGuiItem::del()) != KMessageBox::Continue) return;
+  if ( selectedindexes.count() == 1 ) {
+    QModelIndex index = groupproxymodel->mapToSource(selectedindexes.first());
+      if (QMessageBox::question( nullptr, i18n("Delete Group"),
+        i18n("Are you sure you want to delete the group '%1'?", (*groups)[index.row()].getName())) == QMessageBox::Yes)
+          groups->del( index.row() );
   } else {
-      if (KMessageBox::warningContinueCancel( 0,
-        i18n("Do you really want to delete the %1 selected groups?", selected.count()),
-        QString(), KStandardGuiItem::del()) != KMessageBox::Continue) return;
+      if (QMessageBox::question( nullptr, i18n("Delete Groups"),
+        i18n("Are you sure you want to delete the selected groups?")) == QMessageBox::Yes)
+      {
+        for ( const QModelIndex &selectedindex : selectedindexes ) {
+          QModelIndex index = groupproxymodel->mapToSource(selectedindex);
+          groups->del( index.row() );
+        }
+      }
   }
+}
 
-  for ( index = 0; index < selected.count(); index++ ) {
-    groups->del( selected.at( index ) );
-  }
-  updateGroups();
+void KU_MainView::userSelected()
+{
+  emit userSelected( ! userview->selectionModel()->selectedRows().isEmpty() );
+}
+
+void KU_MainView::groupSelected()
+{
+  emit groupSelected( ! groupview->selectionModel()->selectedRows().isEmpty() );
 }
 
 bool KU_MainView::updateUsers()
 {
-  bool ret;
-  kDebug() << "updateUsers() ";
-  ret = users->dbcommit();
-
-  if ( !ret ) {
-    KU_Global::displayUsersError();
+  if ( users && ( ! users->getMod().isEmpty() || ! users->getAdd().isEmpty()
+    || ! users->getDel().isEmpty() ) )
+  {
+    if ( KMessageBox::questionTwoActionsCancel( this,
+      i18n("The user database has been changed. Do you want to commit the changes?"), i18n("Commit Changes?"), KStandardGuiItem::ok(), KStandardGuiItem::cancel() ) == KMessageBox::PrimaryAction ) {
+      users->dbcommit();
+    } else {
+      return false;
+    }
   }
-
-  usermodel->commitMod();
-  usermodel->commitDel();
-  usermodel->commitAdd();
-  users->cancelMods();
-
-  return ret;
+  return true;
 }
 
 bool KU_MainView::updateGroups()
 {
-  bool ret;
-  kDebug() << "updateGroups() ";
-  ret = groups->dbcommit();
-
-  if ( !ret ) {
-    KU_Global::displayGroupsError();
+  if ( groups && ( ! groups->getMod().isEmpty() || ! groups->getAdd().isEmpty()
+    || ! groups->getDel().isEmpty() ) )
+  {
+    if ( KMessageBox::questionTwoActionsCancel( this,
+      i18n("The group database has been changed. Do you want to commit the changes?"), i18n("Commit Changes?"), KStandardGuiItem::ok(), KStandardGuiItem::cancel() ) == KMessageBox::PrimaryAction ) {
+      groups->dbcommit();
+    } else {
+      return false;
+    }
   }
-
-  groupmodel->commitMod();
-  groupmodel->commitDel();
-  groupmodel->commitAdd();
-  groups->cancelMods();
-
-  return ret;
+  return true;
 }
-
-#include "ku_mainview.moc"

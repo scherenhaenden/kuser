@@ -23,35 +23,35 @@
 
 #include <QProgressDialog>
 
-#include <kldap/ldapsearch.h>
-#include <kldap/ldapobject.h>
-#include <kldap/ldapoperation.h>
-#include <kldap/ldapurl.h>
-#include <kio/job.h>
+//#include <kldap/ldapsearch.h>
+//#include <kldap/ldapobject.h>
+//#include <kldap/ldapoperation.h>
+//#include <kldap/ldapurl.h>
+#include <KJob>
 
 #include "ku_group.h"
 
 class KU_GroupLDAP : public QObject, public KU_Groups {
 Q_OBJECT
 public:
-  KU_GroupLDAP( KU_PrefsBase *cfg );
+  KU_GroupLDAP( KU_Prefs *cfg );
   virtual ~KU_GroupLDAP();
 
   virtual bool reload();
   virtual bool dbcommit();
 
-private slots:
-  void result( KLDAP::LdapSearch *search );
-  void data( KLDAP::LdapSearch *search, const KLDAP::LdapObject& data );
+private Q_SLOTS:
+  //void result( KLDAP::LdapSearch *search );
+  //void data( KLDAP::LdapSearch *search, const KLDAP::LdapObject& data );
 private:
-  KLDAP::LdapUrl mUrl;
+  //KLDAP::LdapUrl mUrl;
   QProgressDialog *mProg;
 
   bool mOk;
   int mAdv;
 
   QString getRDN( const KU_Group &group ) const;
-  void createModStruct( const KU_Group &group, int oldindex, KLDAP::LdapOperation::ModOps &ops);
+  //void createModStruct( const KU_Group &group, int oldindex, KLDAP::LdapOperation::ModOps &ops);
 };
 
 #endif // _KU_GROUPLDAP_H_

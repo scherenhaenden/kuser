@@ -28,18 +28,22 @@
 class KU_UserModel : public QAbstractTableModel
 {
 public:
-  virtual int rowCount( const QModelIndex & parent = QModelIndex() ) const;
-  virtual int columnCount( const QModelIndex & parent = QModelIndex() ) const;
-  virtual QVariant headerData( int section, Qt::Orientation orientation, int role = Qt::DisplayRole ) const;
-  virtual QVariant data( const QModelIndex & index, int role = Qt::DisplayRole ) const;
-  virtual bool insertRows( int row, int count, const QModelIndex & parent = QModelIndex() );
-  virtual bool removeRows( int row, int count, const QModelIndex & parent = QModelIndex() );
-  virtual bool setData( const QModelIndex & index, const QVariant & value, int role = Qt::EditRole );
+  KU_UserModel(KU_Users *users);
+  int rowCount( const QModelIndex & parent = QModelIndex() ) const override;
+  int columnCount( const QModelIndex & parent = QModelIndex() ) const override;
+  QVariant headerData( int section, Qt::Orientation orientation, int role = Qt::DisplayRole ) const override;
+  QVariant data( const QModelIndex & index, int role = Qt::DisplayRole ) const override;
+  bool insertRows( int row, int count, const QModelIndex & parent = QModelIndex() ) override;
+  bool removeRows( int row, int count, const QModelIndex & parent = QModelIndex() ) override;
+  bool setData( const QModelIndex & index, const QVariant & value, int role = Qt::EditRole ) override;
 
-  void init() { reset(); }
+  void init() { beginResetModel(); endResetModel(); }
   void commitMod();
   void commitDel();
   void commitAdd();
+
+private:
+  KU_Users *mUsers;
 };
 
 class KU_UserSortingProxyModel : public QSortFilterProxyModel
@@ -47,8 +51,8 @@ class KU_UserSortingProxyModel : public QSortFilterProxyModel
 public:
   void setFirstUser( uint first ) { mFirstUser = first; }
 protected:
-  virtual bool lessThan( const QModelIndex & left, const QModelIndex & right ) const;
-  virtual bool filterAcceptsRow( int source_row, const QModelIndex & source_parent ) const;
+  bool lessThan( const QModelIndex & left, const QModelIndex & right ) const override;
+  bool filterAcceptsRow( int source_row, const QModelIndex & source_parent ) const override;
 private:
   uint mFirstUser;
 };

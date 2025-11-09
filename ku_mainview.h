@@ -25,16 +25,16 @@
 #include <stdlib.h>
 
 #include <QTreeView>
-
-#include <ktabwidget.h>
+#include <QTabWidget>
+#include <QSortFilterProxyModel>
 
 #include "ku_usermodel.h"
 #include "ku_groupmodel.h"
 
-class KU_MainView : public KTabWidget {
-Q_OBJECT
+class KU_MainView : public QTabWidget {
+  Q_OBJECT
 public:
-  KU_MainView(QWidget *parent = 0);
+  KU_MainView(QWidget *parent = nullptr);
   ~KU_MainView();
 
   void init();
@@ -47,7 +47,7 @@ public:
   void reloadUsers();
   void reloadGroups();
 
-public slots:
+public Q_SLOTS:
   void slotTabChanged();
 
   void userSelected();
@@ -63,7 +63,7 @@ public slots:
 
   void setpwd();
 
-signals:
+Q_SIGNALS:
   void userSelected(bool);
   void groupSelected(bool);
 
@@ -75,10 +75,10 @@ protected:
   QTreeView *groupview;
   
   KU_UserModel *usermodel;
-  KU_UserSortingProxyModel userproxymodel;
+  QSortFilterProxyModel *userproxymodel;
   
   KU_GroupModel *groupmodel;
-  KU_GroupSortingProxyModel groupproxymodel;
+  QSortFilterProxyModel *groupproxymodel;
 
   bool mShowSys;
 

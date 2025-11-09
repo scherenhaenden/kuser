@@ -30,6 +30,8 @@ public:
   SID( const SID &sid );
   ~SID();
 
+  SID &operator=( const SID &sid );
+
   bool operator== ( const SID &sid ) const;
   bool operator!= ( const SID &sid ) const;
   bool isEmpty() const;

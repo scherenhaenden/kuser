@@ -24,9 +24,11 @@
 
 #include "ku_user.h"
 
+class KConfigSkeleton;
+
 class KU_UserSystem : public KU_Users {
 public:
-  KU_UserSystem(KU_PrefsBase *cfg);
+  KU_UserSystem(KConfigSkeleton *cfg);
   virtual ~KU_UserSystem();
 
   virtual bool dbcommit() { return true; }

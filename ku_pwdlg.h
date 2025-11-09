@@ -1,7 +1,6 @@
 /*
- *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
- *  Maintained by Adriaan de Groot <groot@kde.org>
+ *  Copyright (c) 1998, 1999 Denis Perchine <dyp@perchine.com>
+ *
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
@@ -19,27 +18,27 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
+
 #ifndef _KU_PWDLG_H_
 #define _KU_PWDLG_H_
 
+#include <QDialog>
+#include <QLineEdit>
 
-#include <klineedit.h>
-#include <kdialog.h>
-
-class KU_PwDlg : public KDialog {
+class KU_PwDlg : public QDialog
+{
   Q_OBJECT
-
 public:
   KU_PwDlg( QWidget* parent = 0 );
-  ~KU_PwDlg();
+  QString getPassword() { return lePasswd->text(); }
 
-  QString getPassword() const;
-protected slots:
+protected Q_SLOTS:
+  void slotPasswdChanged(const QString &);
   virtual void accept();
 
-private:
-  KLineEdit   *lepw1;
-  KLineEdit   *lepw2;
+protected:
+  QLineEdit *lePasswd;
+  QLineEdit *leConfirm;
 };
 
 #endif // _KU_PWDLG_H_

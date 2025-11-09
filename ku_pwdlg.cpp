@@ -23,24 +23,25 @@
 
 #include <QLabel>
 #include <QGridLayout>
-
-#include <kmessagebox.h>
-#include <klocale.h>
+#include <QMessageBox>
+#include <KLocalizedString>
+#include <QDialogButtonBox>
 
 KU_PwDlg::KU_PwDlg( QWidget* parent )
-  : KDialog(parent)
+  : QDialog(parent)
 {
-  setCaption(i18n("Enter Password"));
-  setButtons(Ok | Cancel);
-  setDefaultButton(Ok);
+  setWindowTitle(i18n("Enter Password"));
+  QDialogButtonBox *buttonBox = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this );
+  connect( buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept );
+  connect( buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject );
+
   QFrame *page = new QFrame( this );
-  setMainWidget( page );
   QLabel* lb1 = new QLabel(page);
   lb1->setText(i18n("Password:"));
   lb1->setMinimumSize(lb1->sizeHint());
   lb1->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
 
-  lepw1 = new KLineEdit(page);
+  lepw1 = new QLineEdit(page);
 
   // ensure it fits at least 12 characters
   lepw1->setText( QLatin1String( "XXXXXXXXXXXX" ) );
@@ -49,14 +50,14 @@ KU_PwDlg::KU_PwDlg( QWidget* parent )
   // clear text
   lepw1->clear();
   lepw1->setFocus();
-  lepw1->setEchoMode(KLineEdit::Password);
+  lepw1->setEchoMode(QLineEdit::Password);
 
   QLabel* lb2 = new QLabel(page);
   lb2->setText(i18n("Verify:"));
   lb2->setMinimumSize(lb2->sizeHint());
   lb2->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
 
-  lepw2 = new KLineEdit(page);
+  lepw2 = new QLineEdit(page);
 
   // ensure it fits at least 12 characters
   lepw2->setText( QLatin1String( "XXXXXXXXXXXX" ) );
@@ -64,14 +65,16 @@ KU_PwDlg::KU_PwDlg( QWidget* parent )
 
   // clear text
   lepw2->clear();
-  lepw2->setEchoMode(KLineEdit::Password);
+  lepw2->setEchoMode(QLineEdit::Password);
 
   QGridLayout *layout = new QGridLayout;
   layout->addWidget(lb1, 0, 0);
   layout->addWidget(lepw1, 0, 1);
   layout->addWidget(lb2, 1, 0);
   layout->addWidget(lepw2, 1, 1);
+  layout->addWidget(buttonBox, 2, 0, 1, 2);
   page->setLayout(layout);
+  setLayout(layout);
 }
 
 KU_PwDlg::~KU_PwDlg()
@@ -83,12 +86,12 @@ KU_PwDlg::~KU_PwDlg()
 void KU_PwDlg::accept()
 {
   if ( lepw1->text() != lepw2->text() ) {
-    KMessageBox::sorry( 0, i18n("Passwords are not identical.\nTry again.") );
+    QMessageBox::warning( 0, i18n("Error"), i18n("Passwords are not identical.\nTry again.") );
     lepw1->clear();
     lepw2->clear();
     lepw1->setFocus();
   } else {
-    KDialog::accept();
+    QDialog::accept();
   }
 }
 
@@ -96,5 +99,3 @@ QString KU_PwDlg::getPassword() const
 {
   return lepw1->text();
 }
-
-#include "ku_pwdlg.moc"

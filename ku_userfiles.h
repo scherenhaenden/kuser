@@ -26,9 +26,11 @@
 
 #include "ku_user.h"
 
+class KConfigSkeleton;
+
 class KU_UserFiles : public KU_Users {
 public:
-  KU_UserFiles(KU_PrefsBase *cfg);
+  KU_UserFiles(KConfigSkeleton *cfg);
   virtual ~KU_UserFiles();
 
   virtual bool dbcommit();
@@ -54,4 +56,3 @@ private:
   bool savepwd();
 };
 #endif // _KU_USERFILES_H_
-

@@ -24,30 +24,30 @@
 
 #include <QProgressDialog>
 
-#include <kldap/ldapurl.h>
-#include <kldap/ldif.h>
-#include <kldap/ldapsearch.h>
-#include <kldap/ldapobject.h>
-#include <kldap/ldapoperation.h>
+//#include <kldap/ldapurl.h>
+//#include <kldap/ldif.h>
+//#include <kldap/ldapsearch.h>
+//#include <kldap/ldapobject.h>
+//#include <kldap/ldapoperation.h>
 
-#include <kio/job.h>
+#include <KJob>
 
 #include "ku_user.h"
 
 class KU_UserLDAP : public QObject, public KU_Users {
 Q_OBJECT
 public:
-  KU_UserLDAP(KU_PrefsBase *cfg);
+  KU_UserLDAP(KU_Prefs *cfg);
   virtual ~KU_UserLDAP();
 
   virtual bool reload();
   virtual bool dbcommit();
 
-private slots:
-  void result( KLDAP::LdapSearch *search );
-  void data( KLDAP::LdapSearch *search, const KLDAP::LdapObject& data );
+private Q_SLOTS:
+  //void result( KLDAP::LdapSearch *search );
+  //void data( KLDAP::LdapSearch *search, const KLDAP::LdapObject& data );
 private:
-  KLDAP::LdapUrl mUrl;
+  //KLDAP::LdapUrl mUrl;
   QProgressDialog *mProg;
   bool mOk;
   int mAdv;
@@ -55,7 +55,7 @@ private:
   QMap<int, QStringList> mObjectClasses;
 
   QString getRDN( const KU_User &user ) const;
-  void createModStruct( const KU_User &user, int oldindex, KLDAP::LdapOperation::ModOps &ops);
+  //void createModStruct( const KU_User &user, int oldindex, KLDAP::LdapOperation::ModOps &ops);
   
   virtual void createPassword( KU_User &user, const QString &password );
 };

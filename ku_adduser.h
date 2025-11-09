@@ -1,12 +1,11 @@
 /*
- *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
  *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
- *  Former maintainer: Adriaan de Groot <groot@kde.org>
+ *
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
- *  License version 2 or at your option version 3 as published by
- *  the Free Software Foundation.
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
  *
  *  This library is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -19,36 +18,26 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
+
 #ifndef _KU_ADDUSER_H_
 #define _KU_ADDUSER_H_
 
-#include <QCheckBox>
 #include "ku_edituser.h"
+#include "ku_user.h"
 
-class KU_AddUser: public KU_EditUser {
+class QCheckBox;
+
+class KU_AddUser : public KU_EditUser
+{
   Q_OBJECT
 public:
-  KU_AddUser(KU_User &user, bool useprivategroup,
-    QWidget *parent = 0 );
+  KU_AddUser(QWidget* parent, bool samba, uid_t auid, gid_t agid);
 
-  void setCreateHomeDir(bool b)
-     { createhome->setChecked(b); }
+  bool createPrivateGroup() const;
+  KU_User getNewUser() { return *mUser; }
 
-  void setCopySkel(bool b)
-     { copyskel->setChecked(b); }
-
-  const KU_User &getNewUser() const { return mNewUser; }
-
-protected slots:
-  virtual void accept();
 protected:
-  bool checkHome();
-  bool checkMailBox();
-
-  QCheckBox *createhome;
-  QCheckBox *copyskel;
-private:
-  KU_User mNewUser;
+  QCheckBox *cbPrivateGroup;
 };
 
 #endif // _KU_ADDUSER_H_

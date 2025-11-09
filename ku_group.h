@@ -1,11 +1,12 @@
 /*
  *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
  *  Maintained by Adriaan de Groot <groot@kde.org>
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
- *  License version 2 as published by the Free Software Foundation.
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
  *
  *  This library is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -18,130 +19,133 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
+
 #ifndef _KU_GROUP_H_
 #define _KU_GROUP_H_
 
-#include <sys/types.h>
-
-
+#include <QString>
 #include <QList>
-#include <QSharedDataPointer>
 
-#include "globals.h"
-#include "ku_prefs.h"
 #include "sid.h"
+#include "ku_prefs.h"
 
-class KU_Group_Private : public QSharedData
+class KU_Group
 {
 public:
-KU_Group_Private();
-
-int Caps;
-
-QString Name;
-QString Pwd;
-gid_t GID;
-QStringList users;
-
-  //Samba
-class SID SID;
-int Type;
-QString DisplayName;
-QString Desc;
-};
-
-class KU_Group {
-public:
-  KU_Group();
-  KU_Group(KU_Group *group);
-  ~KU_Group();
-
-  enum Cap {
-    Cap_Samba = 1
-  };
-
-  bool operator==(const KU_Group &other) const;
-  void copy(const KU_Group *group);
-
-  KU_PROPERTY(int, Caps);
-
-  KU_PROPERTY(QString, Name);
-  KU_PROPERTY(QString, Pwd);
-  KU_PROPERTY(gid_t, GID );
-
-  //Samba
-  KU_PROPERTY(SID, SID);
-  KU_PROPERTY(int, Type);
-  KU_PROPERTY(QString, DisplayName);
-  KU_PROPERTY(QString, Desc);
-
-  bool addUser(const QString &name);
-  bool removeUser(const QString &name);
-  bool lookup_user(const QString &name) const;
-  uint count() const;
-  QString user(uint i) const;
-  void clear();
-private:
-  QSharedDataPointer<KU_Group_Private> d;
-};
-
-class KU_Groups : public QList<KU_Group> {
-public:
-  enum Cap {
-    Cap_ReadOnly = 1,
+  enum Caps {
+    Cap_None = 0,
+    Cap_POSIX = 1,
     Cap_Passwd = 2,
-    Cap_Shadow = 4,
-    Cap_Samba = 8
+    Cap_Samba = 4,
+    Cap_ReadOnly = 8
   };
+  KU_Group();
+  KU_Group(const QString &AgroupName, const QString &Apasswd,
+    gid_t Agid);
+  virtual ~KU_Group();
 
-  typedef QList<KU_Group> AddList;
-  typedef QList<int> DelList;
-  typedef QMap<int,KU_Group> ModList;
+  const QString &getName() const { return mName; }
+  void setName(const QString &AName) { mName = AName; }
+  const QString &getPwd() const { return mPwd; }
+  void setPwd(const QString &APwd) { mPwd = APwd; }
 
-  AddList mAddSucc;
-  DelList mDelSucc;
-  ModList mModSucc;
+  gid_t getGID() const { return mGid; }
+  void setGID(gid_t AGid) { mGid = AGid; }
 
-  KU_Groups( KU_PrefsBase *cfg );
+  uint count() const;
+  void clear_users() { mUserList.clear(); }
+  bool addUser(const QString &Auser);
+  bool removeUser(const QString &Auser);
+  const QString &user(uint Aindex) const;
+  bool lookup_user(const QString &Auser) const;
+
+  int getCaps() const { return mCaps; }
+  void setCaps( int val ) { mCaps = val; }
+
+  const SID &getSID() const { return mSid; }
+  void setSID(const SID &val) { mSid = val; }
+  const QString &getDesc() const { return mDesc; }
+  void setDesc(const QString &val) { mDesc = val; }
+  const QString &getDisplayName() const { return mDisplayName; }
+  void setDisplayName(const QString &val) { mDisplayName = val; }
+  int getType() const { return mType; }
+  void setType(int val) { mType = val; }
+
+protected:
+  QString mName;
+  QString mPwd;
+  gid_t mGid;
+  QStringList mUserList;
+  int mCaps;
+  SID mSid;
+  QString mDesc;
+  QString mDisplayName;
+  int mType;
+};
+
+class KU_Groups : public QList<KU_Group>
+{
+public:
+  enum ErrorCode {
+    NO_ERROR,
+    PERMISSION_DENIED,
+    EXEC_FAILED,
+    SOURCE_NOT_FOUND,
+    OTHER_ERROR
+  };
+  enum { NO_FREE = (gid_t) -1 };
+  KU_Groups( KU_Prefs *cfg );
   virtual ~KU_Groups();
-
-  int getCaps() const { return caps; }
-  const QString &getDOMSID() const;
-
-  int lookup( const QString &name ) const;
-  int lookup( gid_t gid ) const;
-  int lookup_sam( const SID &sid ) const;
-  int lookup_sam( const QString &sid ) const;
-  int lookup_sam( uint rid ) const;
-
-  void add(const KU_Group &group);
-  void del(int index);
-  void mod(int index, const KU_Group &newgroup);
-  void commit();
-  void cancelMods();
-
-  enum {
-        NO_FREE = (gid_t) -1
-  };
-
-  virtual gid_t first_free() const;
-  virtual uint first_free_sam() const;
   virtual bool reload() = 0;
   virtual bool dbcommit() = 0;
+  int lookup(const QString &name) const;
+  int lookup(gid_t gid) const;
+  int lookup_sam( const SID &sid ) const;
 
   const QString &errorString() const { return mErrorString; }
   const QString &errorDetails() const { return mErrorDetails; }
+  ErrorCode errorCode() const { return mErrorCode; }
+
+  int getCaps() const { return caps; }
+  const QString &getDOMSID() const { return domsid; }
+
+  gid_t first_free();
+  uint first_free_sam();
+
+  typedef QMap< int, KU_Group > ModList;
+  typedef QList< KU_Group > AddList;
+  typedef QList< int > DelList;
+
+  void mod( int index, const KU_Group &group );
+  void add( const KU_Group &group );
+  void del( int index );
+
+  const ModList &getMod() const { return mMod; }
+  const AddList &getAdd() const { return mAdd; }
+  const DelList &getDel() const { return mDel; }
+
+  void commitMod();
+  void commitDel();
+  void commitAdd();
+
+  void cancelMods();
 
 protected:
-  KU_PrefsBase *mCfg;
-
-  QString mErrorString, mErrorDetails;
-  
-  AddList mAdd;
-  DelList mDel;
-  ModList mMod;
+  KU_Prefs *mCfg;
   int caps;
   QString domsid;
+  ModList mMod, mModSucc;
+  AddList mAdd, mAddSucc;
+  DelList mDel, mDelSucc;
+
+  QString mErrorString;
+  QString mErrorDetails;
+  ErrorCode mErrorCode;
+
 };
+
+typedef QList<KU_Group>::Iterator KU_GroupIterator;
+typedef QList<KU_Group>::ConstIterator KU_GroupConstIterator;
+
 
 #endif // _KU_GROUP_H_

@@ -26,9 +26,11 @@
 
 #include "ku_group.h"
 
+class KConfigSkeleton;
+
 class KU_GroupFiles : public KU_Groups {
 public:
-  KU_GroupFiles( KU_PrefsBase *cfg );
+  KU_GroupFiles( KConfigSkeleton *cfg );
   virtual ~KU_GroupFiles();
 
   virtual bool reload();
@@ -46,4 +48,3 @@ private:
 };
 
 #endif // _KU_GROUPFILES_H_
-

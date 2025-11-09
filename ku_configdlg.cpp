@@ -19,17 +19,15 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
-#include <kdebug.h>
-
-#include <kcombobox.h>
-#include <kmessagebox.h>
-#include <klineedit.h>
-#include <knuminput.h>
-#include <kpushbutton.h>
-#include <ktabwidget.h>
-#include <kldap/ldapconfigwidget.h>
-#include <kldap/ldapurl.h>
-#include <klocale.h>
+#include <QDebug>
+#include <QComboBox>
+#include <QMessageBox>
+#include <QLineEdit>
+#include <QSpinBox>
+#include <QPushButton>
+#include <QTabWidget>
+#include <QLocale>
+#include <KLocalizedString>
 
 #include "ku_configdlg.h"
 #include "ku_misc.h"
@@ -47,7 +45,7 @@ KU_ConfigDlg::KU_ConfigDlg( KConfigSkeleton *config, QWidget *parent, const char
   setButtons(Default|Ok|Apply|Cancel|Help);
   setDefaultButton(Ok);
   setModal(true);
-  KTabWidget *page1 = new KTabWidget( this );
+  QTabWidget *page1 = new QTabWidget( this );
   {
     Ui::KU_GeneralSettings ui;
     QFrame *frame = new QFrame ( page1 );
@@ -61,10 +59,10 @@ KU_ConfigDlg::KU_ConfigDlg( KConfigSkeleton *config, QWidget *parent, const char
     QFrame *frame = new QFrame ( page1 );
     ui.setupUi( frame );
     page1->addTab( frame, i18n("Password Policy") );
-    ui.kcfg_smax->setSuffix(ki18np(" day", " days"));
-    ui.kcfg_sinact->setSuffix(ki18np(" day", " days"));
-    ui.kcfg_swarn->setSuffix(ki18np(" day", " days"));
-    ui.kcfg_smin->setSuffix(ki18np(" day", " days"));
+    ui.kcfg_smax->setSuffix(i18n(" days"));
+    ui.kcfg_sinact->setSuffix(i18n(" days"));
+    ui.kcfg_swarn->setSuffix(i18n(" days"));
+    ui.kcfg_smin->setSuffix(i18n(" days"));
   }
   addPage( page1, i18n("General"), QLatin1String( "kuser" ), i18n("General Settings") );
 
@@ -75,26 +73,7 @@ KU_ConfigDlg::KU_ConfigDlg( KConfigSkeleton *config, QWidget *parent, const char
     addPage( page2, i18n("Files"), QLatin1String( "document-properties" ), i18n("File Source Settings") );
   }
 
-  KTabWidget *page3 = new KTabWidget( this );
-
-  ldconf =
-    new KLDAP::LdapConfigWidget(
-       KLDAP::LdapConfigWidget::W_USER |
-       KLDAP::LdapConfigWidget::W_PASS |
-       KLDAP::LdapConfigWidget::W_BINDDN |
-       KLDAP::LdapConfigWidget::W_REALM |
-       KLDAP::LdapConfigWidget::W_HOST |
-       KLDAP::LdapConfigWidget::W_PORT |
-       KLDAP::LdapConfigWidget::W_VER |
-       KLDAP::LdapConfigWidget::W_DN |
-       KLDAP::LdapConfigWidget::W_SECBOX |
-       KLDAP::LdapConfigWidget::W_AUTHBOX |
-       KLDAP::LdapConfigWidget::W_TIMELIMIT |
-       KLDAP::LdapConfigWidget::W_SIZELIMIT |
-       KLDAP::LdapConfigWidget::W_PAGESIZE,
-        0 );
-
-  page3->addTab( ldconf, i18n("Connection") );
+  QTabWidget *page3 = new QTabWidget( this );
 
   {
     QFrame *page3b = new QFrame( 0 );
@@ -122,106 +101,12 @@ KU_ConfigDlg::~KU_ConfigDlg()
 
 void KU_ConfigDlg::slotQueryClicked()
 {
-
-  KLDAP::LdapUrl _url = ldconf->url();
-
-  mResult.clear();
-  mDomain.name.clear();
-  mDomain.sid.clear();
-  mDomain.ridbase = 1000;
-
-  QStringList attrs;
-  QString filter = QLatin1String( "(objectClass=sambaDomain)" );
-  QString dom = sambaui->kcfg_samdomain->text();
-  if ( !dom.isEmpty() ) filter = QLatin1String( "(&(sambaDomainName=" ) + dom + QLatin1Char( ')' ) + filter + QLatin1Char( ')' );
-  attrs.append(QLatin1String( "sambaDomainName" ));
-  attrs.append(QLatin1String( "sambaSID" ));
-  attrs.append(QLatin1String( "sambaAlgorithmicRidBase" ));
-  _url.setAttributes( attrs );
-  _url.setScope( KLDAP::LdapUrl::One );
-  _url.setExtension( QLatin1String( "x-dir" ), QLatin1String( "base" ) );
-  _url.setFilter( filter );
-
-  kDebug() << "sendQuery url: " << _url.prettyUrl();
-  mLdif.startParsing();
-  KIO::Job *job = KIO::get( _url, KIO::Reload, KIO::HideProgressInfo );
-//  job->addMetaData("no-auth-prompt","true");
-  connect( job, SIGNAL(data(KIO::Job*,QByteArray)),
-    this, SLOT(loadData(KIO::Job*,QByteArray)) );
-  connect( job, SIGNAL(result(KJob*)),
-    this, SLOT(loadResult(KJob*)) );
-
-  mProg = new QProgressDialog( 0 );
-  mProg->setLabel( new QLabel(_url.prettyUrl()) );
-  mProg->setValue( 0 );
-  mProg->setMaximum( 1 );
-  mProg->setAutoClose( false );
-  mProg->setAutoReset( false );
-  mProg->exec();
-  if ( mProg->wasCanceled() ) {
-    kDebug() << "query cancelled!";
-    job->kill( KJob::Quietly );
-  } else {
-    if ( !mErrorMsg.isEmpty() )
-      KMessageBox::error( this, mErrorMsg );
-    else {
-      if ( !mResult.isEmpty() ) {
-        mDomain = mResult.first();
-        if ( !mDomain.name.isEmpty() && !mDomain.sid.isEmpty() ) {
-          sambaui->kcfg_samdomain->setText( mDomain.name );
-          sambaui->kcfg_samdomsid->setText( mDomain.sid );
-          sambaui->kcfg_samridbase->setValue( mDomain.ridbase );
-        }
-      }
-    }
-  }
-  delete mProg;
-  kDebug() << "domQueryx";
-
 }
 
-void KU_ConfigDlg::loadData( KIO::Job*, const QByteArray& d )
+void KU_ConfigDlg::loadData( KJob*, const QByteArray& d )
 {
-  KLDAP::Ldif::ParseValue ret;
-
-  if ( d.size() ) {
-    mLdif.setLdif( d );
-  } else {
-    mLdif.endLdif();
-  }
-  do {
-    ret = mLdif.nextItem();
-    switch ( ret ) {
-      case KLDAP::Ldif::Item:
-        if ( mLdif.attr() == QLatin1String( "sambaDomainName" ) )
-          mDomain.name = QString::fromUtf8( mLdif.value(), mLdif.value().size() );
-        else if ( mLdif.attr() == QLatin1String( "sambaSID" ) )
-          mDomain.sid = QString::fromUtf8( mLdif.value(), mLdif.value().size() );
-        else if ( mLdif.attr() == QLatin1String( "sambaAlgorithmicRidBase" ) )
-          mDomain.ridbase = QString::fromUtf8( mLdif.value(), mLdif.value().size() ).toUInt();
-        break;
-      case KLDAP::Ldif::EndEntry:
-        mProg->setValue( 1 );
-        if ( !mDomain.name.isEmpty() && !mDomain.sid.isEmpty() )
-          mResult.push_back( mDomain );
-        mDomain.sid.clear();
-        mDomain.name.clear();
-        mDomain.ridbase = 1000;
-      default:
-        break;
-    }
-  } while ( ret != KLDAP::Ldif::MoreData );
 }
 
 void KU_ConfigDlg::loadResult( KJob* job)
 {
-  int error = job->error();
-  if ( error && error != KIO::ERR_USER_CANCELED )
-    mErrorMsg = job->errorString();
-  else
-    mErrorMsg = QLatin1String( "" );
-
-  mProg->hide();
 }
-
-#include "ku_configdlg.moc"

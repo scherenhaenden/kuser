@@ -5,8 +5,8 @@
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
- *  License version 2 or at your option version 3 as published by
- *  the Free Software Foundation.
+ *  License as published by the Free Software Foundation; either
+ *  version 2 of the License, or (at your option) any later version.
  *
  *  This library is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -22,35 +22,36 @@
 #ifndef _KU_MAINWIDGET_H_
 #define _KU_MAINWIDGET_H_
 
-#include <kxmlguiwindow.h>
+#include <KXmlGui/kxmlguiwindow.h>
 
-class KU_SelectConn;
 class KU_MainView;
-class KToggleAction;
+class KU_SelectConn;
+class QAction;
 
-class KU_MainWidget : public KXmlGuiWindow {
-Q_OBJECT
+class KU_MainWidget : public KXmlGuiWindow
+{
+  Q_OBJECT
 public:
-  KU_MainWidget();
+  explicit KU_MainWidget(QWidget *parent = 0);
   ~KU_MainWidget();
-  bool queryClose();
 
-protected:
-  void init();
-  void setupActions();
+  bool queryClose() override;
 
-protected slots:
-  void showSys( bool show );
+protected Q_SLOTS:
   void properties();
+  void reload();
+  void selectconn();
+  void showSys( bool show );
   void slotApplySettings();
   void slotApplyConnection();
-  void selectconn();
-  void reload();
 
 private:
-  KToggleAction *mShowSys;
-  KU_MainView *mv;
+  void setupActions();
+  void init();
+
+  KU_MainView *m_View;
+  QAction     *mShowSys;
   KU_SelectConn *sc;
 };
 
-#endif // _KU_MAINWIDGET_H_
+#endif

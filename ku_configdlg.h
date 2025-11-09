@@ -25,16 +25,15 @@
 #include <QList>
 #include <QProgressDialog>
 
-#include <kconfigdialog.h>
-#include <kldap/ldif.h>
-#include <kprogressdialog.h>
-#include <kio/job.h>
+#include <KConfigDialog>
+//#include <kldap/ldif.h>
+#include <QProgressDialog>
+#include <KJob>
 
 class Ui_KU_LdapSamba;
 class Ui_KU_LdapSettings;
 class Ui_KU_FilesSettings;
 namespace KLDAP { class LdapConfigWidget; }
-namespace KIO { class Job; }
 struct KU_SambaDomain {
   QString name;
   QString sid;
@@ -52,13 +51,13 @@ private:
   Ui_KU_LdapSettings *ldapui;
   Ui_KU_FilesSettings *fileui;
   KLDAP::LdapConfigWidget *ldconf;
-  KLDAP::Ldif mLdif;
+  //KLDAP::Ldif mLdif;
   QString mErrorMsg;
   QList<KU_SambaDomain> mResult;
   KU_SambaDomain mDomain;
-private slots:
+private Q_SLOTS:
   void slotQueryClicked();
-  void loadData( KIO::Job*, const QByteArray& d );
+  void loadData( KJob*, const QByteArray& d );
   void loadResult( KJob* job);
 };
 

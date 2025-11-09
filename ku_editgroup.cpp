@@ -22,23 +22,23 @@
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QGridLayout>
-
-#include <klocale.h>
-#include <kpushbutton.h>
-#include <kicon.h>
-#include <kdebug.h>
-#include <kmessagebox.h>
+#include <QPushButton>
+#include <QIcon>
+#include <QDebug>
+#include <QMessageBox>
+#include <KLocalizedString>
 
 #include "ku_global.h"
 #include "ku_editgroup.h"
 
 KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
    QWidget* parent)
-  : KDialog(parent)
+  : QDialog(parent)
 {
-    setCaption( i18n("Group Properties") );
-    setButtons( Ok|Cancel );
-    setDefaultButton( Ok );
+    setWindowTitle( i18n("Group Properties") );
+    QDialogButtonBox *buttonBox = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this );
+    connect( buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept );
+    connect( buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject );
 
   mAdd = add;
   mOldName = group.getName();
@@ -53,18 +53,18 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
 
   QFrame *page = new QFrame( this );
   QGridLayout *layout = new QGridLayout( page );
-  layout->setSpacing( spacingHint() );
-  layout->setMargin( marginHint() );
+  layout->setSpacing( 10 );
+  layout->setContentsMargins( 10, 10, 10, 10 );
 
   QLabel *lb;
-  setMainWidget( page );
+  setLayout( layout );
 
   lb = new QLabel( page );
   lb->setText(i18n("Group number:"));
-  legid = new KLineEdit(page);
+  legid = new QLineEdit(page);
   // ensure it fits at least 20 characters
   legid->setText( QLatin1String( "XXXXXXXXXXXXXXXXXXX" ));
-  kDebug() << "gid: " << group.getGID();
+  qDebug() << "gid: " << group.getGID();
   legid->setText( QString::number(group.getGID()) );
   legid->setValidator( new QIntValidator(this) );
   legid->setEnabled( mAdd );
@@ -76,7 +76,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
   if ( mSamba ) {
     lb = new QLabel( page );
     lb->setText(i18n("Group rid:"));
-    lerid = new KComboBox( page );
+    lerid = new QComboBox( page );
     lerid->setEditable( !ro );
     QList<RID>::Iterator it;
     for ( it = mRids.begin(); it != mRids.end(); ++it ) {
@@ -95,7 +95,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
   lb = new QLabel( page );
   lb->setText(i18n("Group name:"));
 
-  legrpname = new KLineEdit( page );
+  legrpname = new QLineEdit( page );
   // ensure it fits at least 20 characters
   legrpname->setText( QLatin1String( "XXXXXXXXXXXXXXXXXXX" ) );
   legrpname->setText( group.getName() );
@@ -108,7 +108,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
   if ( mSamba ) {
     lb = new QLabel( page );
     lb->setText(i18n("Description:"));
-    ledesc = new KLineEdit(page);
+    ledesc = new QLineEdit(page);
     ledesc->setText( group.getDesc() );
     ledesc->setReadOnly( ro );
     lb->setBuddy( ledesc );
@@ -117,7 +117,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
 
     lb = new QLabel( page );
     lb->setText(i18n("Display name:"));
-    ledispname = new KLineEdit(page);
+    ledispname = new QLineEdit(page);
     ledispname->setText( group.getDisplayName() );
     ledispname->setReadOnly( ro );
     lb->setBuddy( ledispname );
@@ -126,7 +126,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
 
     lb = new QLabel( page );
     lb->setText(i18n("Type:"));
-    letype = new KComboBox( page );
+    letype = new QComboBox( page );
     letype->addItem( i18n("Domain") );
     letype->addItem( i18n("Local") );
     letype->addItem( i18n("Builtin") );
@@ -147,7 +147,7 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
 
     lb = new QLabel( page );
     lb->setText(i18n("Domain SID:"));
-    ledomsid = new KLineEdit(page);
+    ledomsid = new QLineEdit(page);
     ledomsid->setText( sid.getDOM() );
     ledomsid->setReadOnly( ro );
     lb->setBuddy( ledomsid );
@@ -175,8 +175,8 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
   layout->addWidget( m_list_in, 8, 0 );
 
   QWidget *vbox = new QWidget;
-  QPushButton *btadd = new QPushButton(KIcon( QLatin1String( "list-add") ) , i18n("Add" ), vbox);
-  QPushButton *btdel = new QPushButton(KIcon( QLatin1String( "list-remove" )), i18n("Remove" ), vbox);
+  QPushButton *btadd = new QPushButton(QIcon::fromTheme( QLatin1String( "list-add") ) , i18n("Add" ), vbox);
+  QPushButton *btdel = new QPushButton(QIcon::fromTheme( QLatin1String( "list-remove" )), i18n("Remove" ), vbox);
 
   QVBoxLayout *vlayout = new QVBoxLayout;
   vlayout->addWidget(btadd);
@@ -219,6 +219,8 @@ KU_EditGroup::KU_EditGroup(const KU_Group &group, bool add,
     btadd->setEnabled( false );
     btdel->setEnabled( false );
   }
+
+  layout->addWidget( buttonBox, 9, 0, 1, 3 );
 }
 
 KU_EditGroup::~KU_EditGroup()
@@ -273,11 +275,11 @@ void KU_EditGroup::accept()
 
   if ( mSamba && !cbsamba->isChecked() ) {
     sid.setDOM( ledomsid->text() );
-    sid.setRID( lerid->currentText() );
+    sid.setRID( lerid->currentText().toUInt() );
   }
 
   if ( legrpname->text().isEmpty() ) {
-    KMessageBox::sorry( 0,
+    QMessageBox::warning( 0, i18n("Error"),
       i18n("You need to type a group name.") );
     return;
   }
@@ -285,19 +287,19 @@ void KU_EditGroup::accept()
   if ( legrpname->text() != mOldName &&
     KU_Global::groups()->lookup( legrpname->text() ) != -1 ) {
 
-    KMessageBox::sorry( 0,
+    QMessageBox::warning( 0, i18n("Error"),
       i18n("Group with name %1 already exists.", legrpname->text()) );
     return;
   }
 
   if ( mAdd ) {
     if ( mSamba && !cbsamba->isChecked() && KU_Global::groups()->lookup_sam( sid ) != -1 ) {
-      KMessageBox::sorry( 0,
+      QMessageBox::warning( 0, i18n("Error"),
         i18n("Group with SID %1 already exists.", sid.getSID() ) );
       return;
     }
     if ( KU_Global::groups()->lookup(gid) != -1 ) {
-      KMessageBox::sorry( 0,
+      QMessageBox::warning( 0, i18n("Error"),
         i18n("Group with gid %1 already exists.", gid) );
       return;
     }
@@ -323,9 +325,9 @@ void KU_EditGroup::accept()
     mGroup.setDisplayName( ledispname->text() );
   } else {
     mGroup.setCaps( 0 );
-    mGroup.setSID( SID( QString::null ) );	//krazy:exclude=nullstrassign for old broken gcc
-    mGroup.setDesc( QString::null );		//krazy:exclude=nullstrassign for old broken gcc
-    mGroup.setDisplayName( QString::null );	//krazy:exclude=nullstrassign for old broken gcc
+    mGroup.setSID( SID( QString() ) );
+    mGroup.setDesc( QString() );
+    mGroup.setDisplayName( QString() );
     mGroup.setType( 0 );
   }
 
@@ -335,5 +337,3 @@ void KU_EditGroup::accept()
   }
   done( Accepted );
 }
-
-#include "ku_editgroup.moc"

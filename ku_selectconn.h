@@ -20,15 +20,15 @@
 #ifndef _KU_SELECTCONN_H_
 #define _KU_SELECTCONN_H_
 
-#include <kdialog.h>
-#include <kcombobox.h>
+#include <QDialog>
+#include <QComboBox>
 
-class KU_SelectConn : public KDialog {
+class KU_SelectConn : public QDialog {
   Q_OBJECT
 public:
   KU_SelectConn( const QString &selected, QWidget* parent );
   QString connSelected();
-protected slots:
+protected Q_SLOTS:
   void slotUser1();
   void slotUser2();
   void slotUser3();  
@@ -37,7 +37,7 @@ protected slots:
   void slotApply();
   
 protected:
-  KComboBox *mCombo;
+  QComboBox *mCombo;
   QString conn, newconn, mSelected;
 };
 

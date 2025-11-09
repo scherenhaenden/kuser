@@ -1,7 +1,6 @@
 /*
- *  Copyright (c) 1998 Denis Perchine <dyp@perchine.com>
- *  Copyright (c) 2004 Szombathelyi GyĂśrgy <gyurco@freemail.hu>
- *  Former maintainer: Adriaan de Groot <groot@kde.org>
+ *  Copyright (c) 2004 Szombathelyi György <gyurco@freemail.hu>
+ *
  *
  *  This program is free software; you can redistribute it and/or
  *  modify it under the terms of the GNU General Public
@@ -19,69 +18,62 @@
  *  Boston, MA 02110-1301, USA.
  **/
 
-#include <kglobal.h>
-#include <kmessagebox.h>
+
+#include <KConfig>
+#include <KConfigGroup>
+#include <KSharedConfig>
+#include <KConfigSkeleton>
 
 #include "ku_global.h"
+#include "ku_prefs.h"
+#include "ku_user.h"
+#include "ku_group.h"
 #include "ku_userfiles.h"
 #include "ku_groupfiles.h"
-#include "ku_userldap.h"
-#include "ku_groupldap.h"
 #include "ku_usersystem.h"
 #include "ku_groupsystem.h"
+#include "ku_userldap.h"
+#include "ku_groupldap.h"
 
-void KU_Global::initCfg( const QString &connection )
-{
-  if ( mCfg ) {
-    mCfg->writeConfig();
-    delete mCfg;
-  }
-  KSharedConfig::Ptr config( KGlobal::config() );
-  mCfg = new KU_PrefsBase( config, connection );
-  mCfg->readConfig();
-}
-
-void KU_Global::displayUsersError()
-{
-  if ( mUsers->errorDetails().isEmpty() )
-    KMessageBox::error( 0, mUsers->errorString() );
-  else
-    KMessageBox::detailedError( 0, mUsers->errorString(), mUsers->errorDetails() );
-}
-
-void KU_Global::displayGroupsError()
-{
-  if ( mGroups->errorDetails().isEmpty() )
-    KMessageBox::error( 0, mGroups->errorString() );
-  else
-    KMessageBox::detailedError( 0, mGroups->errorString(), mGroups->errorDetails() );
-}
+KU_Users *KU_Global::mUsers = 0;
+KU_Groups *KU_Global::mGroups = 0;
+KU_Prefs *KU_Global::mCfg = 0;
 
 void KU_Global::init()
 {
-  delete mUsers;
-  delete mGroups;
-
-  SID::setAlgRidBase( mCfg->samridbase() );
-  kDebug() << "Algorithmic RID base: " << SID::getAlgRidBase();
-  switch ( mCfg->source() ) {
-    case KU_PrefsBase::EnumSource::Files:
-      mUsers = new KU_UserFiles( mCfg );
-      mGroups = new KU_GroupFiles( mCfg );
-      break;
-    case KU_PrefsBase::EnumSource::LDAP:
-      mUsers = new KU_UserLDAP( mCfg );
-      mGroups = new KU_GroupLDAP( mCfg );
-      break;
-    case KU_PrefsBase::EnumSource::System:
-      mUsers = new KU_UserSystem( mCfg );
-      mGroups = new KU_GroupSystem( mCfg );
-      break;
-    default:
-      Q_ASSERT(0);
+  if ( ! mCfg ) {
+    mCfg = new KU_Prefs( KSharedConfig::openConfig( "kuser" ), "local" );
   }
-  if ( !mUsers->reload() ) displayUsersError();
-  if ( !mGroups->reload() ) displayGroupsError();
+
+  initCfg( mCfg->connection() );
+}
+
+void KU_Global::initCfg( const QString &conn )
+{
+  if ( mUsers )
+    delete mUsers;
+  if ( mGroups )
+    delete mGroups;
+
+  KConfigGroup group = KConfig( "kuser" ).group( conn );
+  QString type = group.readEntry( "Type", "local" );
+
+  if ( type == "local" )
+  {
+    mUsers = new KU_UserFiles( (KConfigSkeleton*)mCfg );
+    mGroups = new KU_GroupFiles( (KConfigSkeleton*)mCfg );
+  } else if ( type == "ldap" ) {
+#ifdef HAVE_KLDAP
+    mUsers = new KU_UserLDAP( (KConfigSkeleton*)mCfg );
+    mGroups = new KU_GroupLDAP( (KConfigSkeleton*)mCfg );
+#else
+    mUsers = new KU_UserSystem( (KConfigSkeleton*)mCfg );
+    mGroups = new KU_GroupSystem( (KConfigSkeleton*)mCfg );
+#endif
+  } else {
+    mUsers = new KU_UserSystem( (KConfigSkeleton*)mCfg );
+    mGroups = new KU_GroupSystem( (KConfigSkeleton*)mCfg );
+  }
 }
 
 KU_Users *KU_Global::users()
@@ -94,12 +86,7 @@ KU_Groups *KU_Global::groups()
   return mGroups;
 }
 
-KU_PrefsBase *KU_Global::kcfg()
+KU_Prefs *KU_Global::kcfg()
 {
   return mCfg;
 }
-
-KU_Users *KU_Global::mUsers;
-KU_Groups *KU_Global::mGroups;
-
-KU_PrefsBase *KU_Global::mCfg;
